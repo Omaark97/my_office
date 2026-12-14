@@ -110,6 +110,20 @@ void main() {
         expect(await repository.modelSuggestions(CarMake.kia), isEmpty);
       });
 
+      test('suggestions treat 318 I, 318I and 318-I as one model', () async {
+        for (final model in ['318 I', '318I', '318-I', '320 I']) {
+          await repository.createRecord(
+            draft(make: CarMake.bmw, model: model),
+            createdBy: 'staff-uid',
+          );
+        }
+
+        final suggestions = await repository.modelSuggestions(CarMake.bmw);
+
+        expect(suggestions, hasLength(2));
+        expect(suggestions.last, '320 I');
+      });
+
       test('the list shows at most one page', () async {
         for (var i = 0; i < priceRecordPageSize + 3; i++) {
           await repository.createRecord(draft(), createdBy: 'staff-uid');

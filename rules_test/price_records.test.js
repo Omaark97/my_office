@@ -275,6 +275,19 @@ describe('choices and text', () => {
     await assertSucceeds(createExternal({ cylinders: 'electric' }));
   });
 
+  it('models and make names may contain spaces', async () => {
+    await assertSucceeds(createExternal({ model: '318 I', modelKey: '318i' }));
+    await assertSucceeds(createExternal({ model: 'LAND CRUISER', modelKey: 'landcruiser' }));
+    await assertSucceeds(createExternal({ model: 'C 200', modelKey: 'c200' }));
+    await assertSucceeds(
+      createExternal({
+        make: 'other',
+        makeOther: 'GREAT WALL MOTOR',
+        makeOtherKey: 'greatwallmotor',
+      }),
+    );
+  });
+
   it('the model must be English, not empty, and not too long', async () => {
     await assertFails(createExternal({ model: '' }));
     await assertFails(createExternal({ model: 'كورولا' }));

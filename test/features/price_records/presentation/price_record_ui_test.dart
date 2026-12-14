@@ -142,6 +142,50 @@ void main() {
     expect(await harness.records.getRecords(), isEmpty);
   });
 
+  testWidgets('models and make names with spaces are saved as typed', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    await harness.start(tester);
+    await harness.go(tester, AppRoutes.newPriceRecord);
+
+    await _fillNewImport(tester, make: 'OTHER', model: '318 I');
+    await _type(tester, 'Make name (as on the papers)', 'GREAT WALL MOTOR');
+    await _save(tester);
+
+    final saved = (await harness.records.getRecords()).single;
+    expect(saved.model, '318 I');
+    expect(saved.makeOther, 'GREAT WALL MOTOR');
+  });
+
+  testWidgets('the suggestion list matches models typed without spaces', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    await harness.records.createRecord(
+      PriceRecordDraft(
+        make: CarMake.bmw,
+        model: '318 I',
+        year: 2019,
+        cylinders: CylinderCount.four,
+        bodyType: BodyType.sedan,
+        fullOption: false,
+        registrationStatus: RegistrationStatus.newImport,
+        entryYear: 2020,
+        priceUsd: 15000,
+        dateRegistered: DateTime.utc(2026, 12, 1, 10),
+      ),
+      createdBy: 'staff-uid',
+    );
+    await harness.start(tester);
+    await harness.go(tester, AppRoutes.newPriceRecord);
+
+    await _choose(tester, 'Choose a make', 'BMW');
+    await _type(tester, 'Model (as on the papers)', '318');
+
+    expect(find.widgetWithText(ListTile, '318 I'), findsOneWidget);
+  });
+
   testWidgets('OTHER make requires the make name and keeps it', (tester) async {
     final harness = _Harness();
     await harness.start(tester);

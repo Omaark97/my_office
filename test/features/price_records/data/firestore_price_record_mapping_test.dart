@@ -84,8 +84,8 @@ void main() {
 
       expect(data['make'], 'other');
       expect(data['makeOther'], 'Proton  SAGA');
-      expect(data['makeOtherKey'], 'proton saga');
-      expect(data['modelKey'], 'persona x');
+      expect(data['makeOtherKey'], 'protonsaga');
+      expect(data['modelKey'], 'personax');
     });
 
     test('a listed make has no make name or key', () {
@@ -105,5 +105,25 @@ void main() {
       expect(data['priceUsd'], 13000);
       expect(data['updatedAt'], FieldValue.serverTimestamp());
     });
+  });
+
+  test('318 I, 318I and 318-I share a key but keep their own text', () {
+    final saved = [
+      for (final model in ['318 I', '318I', '318-I'])
+        newPriceRecordToFirestore(draft(model: model), createdBy: 'staff-uid'),
+    ];
+
+    expect(saved.map((data) => data['modelKey']).toSet(), {'318i'});
+    expect(saved.map((data) => data['model']), ['318 I', '318I', '318-I']);
+  });
+
+  test('a make name with spaces keeps them and gets a compact key', () {
+    final data = newPriceRecordToFirestore(
+      draft(make: CarMake.other, makeOther: 'GREAT WALL MOTOR'),
+      createdBy: 'staff-uid',
+    );
+
+    expect(data['makeOther'], 'GREAT WALL MOTOR');
+    expect(data['makeOtherKey'], 'greatwallmotor');
   });
 }

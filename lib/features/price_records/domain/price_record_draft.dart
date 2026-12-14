@@ -10,6 +10,7 @@ const maxMakeOtherLength = 30;
 
 final _englishCarText = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 ./&()+-]*$');
 final _whitespaceRun = RegExp(r'\s+');
+final _ignoredInCarTextKey = RegExp(r'[\s.-]');
 
 bool isEligibleForPriceRecord(TransactionType type) {
   return type == TransactionType.privateCarRegistration ||
@@ -18,7 +19,8 @@ bool isEligibleForPriceRecord(TransactionType type) {
 
 String tidyCarText(String text) => text.trim().replaceAll(_whitespaceRun, ' ');
 
-String carTextKey(String text) => tidyCarText(text).toLowerCase();
+String carTextKey(String text) =>
+    text.toLowerCase().replaceAll(_ignoredInCarTextKey, '');
 
 bool priceNeedsConfirmation(int priceUsd) {
   return priceUsd < lowPriceWarningUsd || priceUsd > highPriceWarningUsd;

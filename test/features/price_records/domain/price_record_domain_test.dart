@@ -300,7 +300,51 @@ void main() {
     expect(isEligibleForPriceRecord(TransactionType.vehicleScrapping), isFalse);
   });
 
-  test('carTextKey trims, collapses spaces and lowercases', () {
-    expect(carTextKey('  Land   CRUISER '), 'land cruiser');
+  group('car text with spaces', () {
+    test('model and make names may contain spaces', () {
+      for (final text in ['318 I', 'LAND CRUISER', 'C 200', 'GREAT WALL']) {
+        expect(
+          validateCarText(
+            text,
+            emptyMessage: 'Enter the model',
+            maxLength: maxModelLength,
+          ),
+          isNull,
+          reason: text,
+        );
+      }
+    });
+
+    test('the displayed text keeps its spaces, tidied', () {
+      expect(tidyCarText('  318   I '), '318 I');
+      expect(tidyCarText('C 200'), 'C 200');
+    });
+  });
+
+  group('carTextKey', () {
+    test('ignores spaces, dashes and dots, and case', () {
+      for (final variant in [
+        '318 I',
+        '318I',
+        '318-I',
+        '318.I',
+        ' 318  i ',
+        '318 - i',
+      ]) {
+        expect(carTextKey(variant), '318i', reason: variant);
+      }
+    });
+
+    test('common spellings of the same model get the same key', () {
+      expect(carTextKey('LAND CRUISER'), carTextKey('LANDCRUISER'));
+      expect(carTextKey('C 200'), carTextKey('C200'));
+      expect(carTextKey('CX-5'), carTextKey('CX5'));
+      expect(carTextKey('E-CLASS'), 'eclass');
+    });
+
+    test('keeps other characters, so different models stay different', () {
+      expect(carTextKey('A/C'), 'a/c');
+      expect(carTextKey('320'), isNot(carTextKey('328')));
+    });
   });
 }
