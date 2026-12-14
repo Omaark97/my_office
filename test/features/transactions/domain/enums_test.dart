@@ -16,6 +16,7 @@ void main() {
         'privateFreightRegistration',
         'licenseRenewal',
         'specialPlateAllocation',
+        'vehicleScrapping',
         'other',
       ]);
     });

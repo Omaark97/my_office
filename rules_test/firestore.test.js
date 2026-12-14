@@ -238,6 +238,10 @@ describe('staff creating a transaction', () => {
     await assertFails(create({ type: 'spaceship' }));
   });
 
+  it('can create a Vehicle Scrapping transaction', async () => {
+    await assertSucceeds(create({ type: 'vehicleScrapping' }));
+  });
+
   it('cannot leave the client name or search key empty', async () => {
     await assertFails(create({ clientName: '' }));
     await assertFails(create({ clientNameLower: '' }));
@@ -301,6 +305,10 @@ describe('staff correcting a pending transaction', () => {
   it('can correct the phone and the type', async () => {
     await assertSucceeds(correct({ clientPhone: '11 111 111' }));
     await assertSucceeds(correct({ type: 'other' }));
+  });
+
+  it('can correct the type to Vehicle Scrapping', async () => {
+    await assertSucceeds(correct({ type: 'vehicleScrapping' }));
   });
 
   it('cannot correct without server time in updatedAt', async () => {

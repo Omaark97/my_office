@@ -24,6 +24,8 @@ extension TransactionTypeIcon on TransactionType {
         return Icons.card_membership;
       case TransactionType.specialPlateAllocation:
         return Icons.pin;
+      case TransactionType.vehicleScrapping:
+        return Icons.delete_forever;
       case TransactionType.other:
         return Icons.more_horiz;
     }

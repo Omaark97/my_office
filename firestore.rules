@@ -23,6 +23,7 @@ service cloud.firestore {
         'privateFreightRegistration',
         'licenseRenewal',
         'specialPlateAllocation',
+        'vehicleScrapping',
         'other'
       ];
     }
