@@ -16,6 +16,15 @@ abstract final class AppRoutes {
   static String documentViewer(String transactionId, String documentId) =>
       '/transactions/$transactionId/documents/$documentId';
 
+  static const officePriceRecordPattern = '/transactions/:id/price-record';
+  static String officePriceRecord(String transactionId) =>
+      '/transactions/$transactionId/price-record';
+
+  static const priceRecords = '/price-records';
+  static const newPriceRecord = '/price-records/new';
+  static const editPriceRecordPattern = '/price-records/:id/edit';
+  static String editPriceRecord(String id) => '/price-records/$id/edit';
+
   static const galleryPattern = '/gallery';
   static String gallery(String title) =>
       Uri(path: galleryPattern, queryParameters: {'title': title}).toString();
