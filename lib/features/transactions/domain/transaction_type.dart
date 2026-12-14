@@ -20,6 +20,7 @@ enum TransactionType {
     'specialPlateAllocation',
     'Special Plate Number Allocation',
   ),
+  vehicleScrapping('vehicleScrapping', 'Vehicle Scrapping'),
   other('other', 'Other');
 
   const TransactionType(this.key, this.label);

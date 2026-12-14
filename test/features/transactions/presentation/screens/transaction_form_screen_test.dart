@@ -135,7 +135,7 @@ void main() {
     expect(nameText().textDirection, TextDirection.ltr);
   });
 
-  testWidgets('the type picker lists all 10 types with their icons', (
+  testWidgets('the type picker lists all 11 types with their icons', (
     tester,
   ) async {
     await _openNewForm(tester, InMemoryTransactionRepository());
