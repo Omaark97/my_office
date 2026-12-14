@@ -159,6 +159,14 @@ Uploaded photos are converted to JPEG at archive quality (longest side 3,500 px,
 
 **Share / Print** sends a document through the iOS share sheet for Print (AirPrint), AirDrop or Save to Files. Images are shared as a one-page A4 PDF with the original image inside, so they never offer Save to Photos or iCloud Shared Albums; Save to Photos, Copy and Assign to Contact are also hidden. The temporary copy made for sharing is deleted when the share sheet closes.
 
+### Price records
+
+Price records (`priceRecords` in Firestore) collect registration prices of private cars for a future price model. They hold **no personal data**: only the car (make, model, manufacturing year, cylinders, body type, full option), its registration status and dates, the price in USD, and whether it came from an office transaction or an external car.
+
+- Completing a Private Car Registration or Private Car Ownership Transfer opens the price form. It can be skipped and added later from the transaction page.
+- The tag icon on the home screen opens the list, where external cars can be added and any record corrected or deleted.
+- The security rules check every field; after changing `firestore.rules`, deploy them with `firebase deploy --only firestore:rules`.
+
 ### Run
 
 ```bash

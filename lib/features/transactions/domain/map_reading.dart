@@ -16,6 +16,18 @@ int readInt(Map<String, dynamic> map, String field) {
   throw FormatException('Field "$field" must be an int, got: $value');
 }
 
+int? readOptionalInt(Map<String, dynamic> map, String field) {
+  final value = map[field];
+  if (value == null || value is int) return value as int?;
+  throw FormatException('Field "$field" must be an int or null, got: $value');
+}
+
+bool readBool(Map<String, dynamic> map, String field) {
+  final value = map[field];
+  if (value is bool) return value;
+  throw FormatException('Field "$field" must be a bool, got: $value');
+}
+
 DateTime readDate(Map<String, dynamic> map, String field) {
   final value = map[field];
   if (value is DateTime) return value.toUtc();

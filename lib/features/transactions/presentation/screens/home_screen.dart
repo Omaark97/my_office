@@ -23,6 +23,11 @@ class HomeScreen extends ConsumerWidget {
         title: Text(title),
         actions: [
           IconButton(
+            icon: const Icon(Icons.sell_outlined, color: Colors.teal),
+            tooltip: 'Price records',
+            onPressed: () => context.push(AppRoutes.priceRecords),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout, color: Colors.teal),
             tooltip: 'Sign out',
             onPressed: () =>

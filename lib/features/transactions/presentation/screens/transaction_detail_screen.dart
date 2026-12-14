@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes.dart';
 import '../../../documents/presentation/document_actions.dart';
 import '../../../documents/presentation/document_providers.dart';
+import '../../../price_records/domain/price_record_draft.dart';
+import '../../../price_records/presentation/widgets/price_record_card.dart';
 
 import '../../domain/transaction.dart';
 import '../../domain/transaction_document.dart';
@@ -385,13 +387,19 @@ class TransactionDetailScreen extends ConsumerWidget {
             ),
           ),
 
+          if (transaction.status == TransactionStatus.completed &&
+              isEligibleForPriceRecord(transaction.type)) ...[
+            const SizedBox(height: 16),
+            PriceRecordCard(transactionId: transaction.id),
+          ],
+
           if (transaction.status == TransactionStatus.pending) ...[
             const SizedBox(height: 24),
 
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => _confirmComplete(context, ref),
+                onPressed: () => _confirmComplete(context, ref, transaction),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.teal,
                   foregroundColor: Colors.white,
@@ -436,7 +444,11 @@ class TransactionDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmComplete(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmComplete(
+    BuildContext context,
+    WidgetRef ref,
+    Transaction transaction,
+  ) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Complete this transaction?',
@@ -447,13 +459,18 @@ class TransactionDetailScreen extends ConsumerWidget {
       confirmColor: Colors.teal,
     );
     if (!confirmed || !context.mounted) return;
-    await _saveStatusChange(
+    final completed = await _saveStatusChange(
       context,
       () => ref
           .read(transactionListProvider.notifier)
           .markCompleted(transactionId),
       doneMessage: 'Transaction completed',
     );
+    if (completed &&
+        context.mounted &&
+        isEligibleForPriceRecord(transaction.type)) {
+      await context.push(AppRoutes.officePriceRecord(transactionId));
+    }
   }
 
   Future<void> _confirmCancel(BuildContext context, WidgetRef ref) async {
@@ -474,7 +491,7 @@ class TransactionDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _saveStatusChange(
+  Future<bool> _saveStatusChange(
     BuildContext context,
     Future<void> Function() change, {
     required String doneMessage,
@@ -483,6 +500,7 @@ class TransactionDetailScreen extends ConsumerWidget {
     try {
       await change();
       messenger.showSnackBar(SnackBar(content: Text(doneMessage)));
+      return true;
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(
@@ -494,6 +512,7 @@ class TransactionDetailScreen extends ConsumerWidget {
           ),
         ),
       );
+      return false;
     }
   }
 }

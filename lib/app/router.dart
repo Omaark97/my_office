@@ -7,6 +7,9 @@ import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/screens/loading_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/documents/presentation/screens/document_viewer_screen.dart';
+import '../features/price_records/presentation/screens/price_record_form_screen.dart';
+import '../features/price_records/presentation/screens/price_record_list_screen.dart';
+import '../features/price_records/presentation/screens/price_record_loader_screens.dart';
 import '../features/transactions/presentation/screens/document_gallery_screen.dart';
 import '../features/transactions/presentation/screens/edit_transaction_screen.dart';
 import '../features/transactions/presentation/screens/home_screen.dart';
@@ -60,6 +63,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           transactionId: state.pathParameters['id']!,
           documentId: state.pathParameters['documentId']!,
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.officePriceRecordPattern,
+        builder: (context, state) =>
+            OfficePriceRecordScreen(transactionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.priceRecords,
+        builder: (context, state) => const PriceRecordListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.newPriceRecord,
+        builder: (context, state) => const PriceRecordFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editPriceRecordPattern,
+        builder: (context, state) =>
+            EditPriceRecordScreen(recordId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.galleryPattern,
