@@ -167,6 +167,213 @@ service cloud.firestore {
         );
     }
 
+    function carMakes() {
+      return [
+        'alfaRomeo',
+        'audi',
+        'bmw',
+        'byd',
+        'cadillac',
+        'changan',
+        'chery',
+        'chevrolet',
+        'chrysler',
+        'citroen',
+        'daihatsu',
+        'dodge',
+        'fiat',
+        'ford',
+        'geely',
+        'gmc',
+        'greatWall',
+        'haval',
+        'honda',
+        'hyundai',
+        'infiniti',
+        'isuzu',
+        'jaguar',
+        'jeep',
+        'jetour',
+        'kia',
+        'landRover',
+        'lexus',
+        'lincoln',
+        'mazda',
+        'mercedesBenz',
+        'mg',
+        'mini',
+        'mitsubishi',
+        'nissan',
+        'opel',
+        'peugeot',
+        'porsche',
+        'renault',
+        'seat',
+        'skoda',
+        'subaru',
+        'suzuki',
+        'tesla',
+        'toyota',
+        'volkswagen',
+        'volvo',
+        'other'
+      ];
+    }
+
+    function cylinderCounts() {
+      return [
+        '3',
+        '4',
+        '5',
+        '6',
+        '8',
+        '10',
+        '12',
+        'electric'
+      ];
+    }
+
+    function bodyTypes() {
+      return [
+        'sedan',
+        'suv',
+        'pickup',
+        'hatchback',
+        'coupe',
+        'van',
+        'other'
+      ];
+    }
+
+    function registrationStatuses() {
+      return [
+        'newImport',
+        'alreadyRegistered'
+      ];
+    }
+
+    function priceRecordSources() {
+      return [
+        'office',
+        'external'
+      ];
+    }
+
+    function priceRecordTransactionTypes() {
+      return [
+        'privateCarRegistration',
+        'privateCarOwnershipTransfer'
+      ];
+    }
+
+    function priceRecordFields() {
+      return [
+        'make',
+        'makeOther',
+        'makeOtherKey',
+        'model',
+        'modelKey',
+        'year',
+        'cylinders',
+        'bodyType',
+        'fullOption',
+        'registrationStatus',
+        'entryYear',
+        'lastRegistrationDate',
+        'priceUsd',
+        'dateRegistered',
+        'source',
+        'transactionId',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isEnglishCarText(value, maxLength) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= maxLength
+        && value.matches('[A-Za-z0-9][A-Za-z0-9 ./&()+-]*');
+    }
+
+    function isNonEmptyKey(value) {
+      return value is string && value.size() > 0;
+    }
+
+    function isWholeNumberBetween(value, lowest, highest) {
+      return value is int && value >= lowest && value <= highest;
+    }
+
+    function isDayUpToToday(value) {
+      return value is timestamp
+        && value >= timestamp.date(1950, 1, 1)
+        && value <= request.time + duration.value(1, 'd');
+    }
+
+    function hasValidMake(data) {
+      return data.make in carMakes()
+        && ((data.make == 'other'
+            && isEnglishCarText(data.makeOther, 30)
+            && isNonEmptyKey(data.makeOtherKey))
+          || (data.make != 'other'
+            && data.makeOther == null
+            && data.makeOtherKey == null));
+    }
+
+    function hasValidRegistrationDates(data) {
+      return (data.registrationStatus == 'newImport'
+          && isWholeNumberBetween(data.entryYear, data.year - 1, request.time.year())
+          && data.lastRegistrationDate == null)
+        || (data.registrationStatus == 'alreadyRegistered'
+          && data.entryYear == null
+          && isDayUpToToday(data.lastRegistrationDate)
+          && data.lastRegistrationDate.year() >= data.year - 1);
+    }
+
+    function hasValidPriceRecordDetails(data) {
+      return hasExactly(data, priceRecordFields())
+        && hasValidMake(data)
+        && isEnglishCarText(data.model, 40)
+        && isNonEmptyKey(data.modelKey)
+        && isWholeNumberBetween(data.year, 1950, request.time.year() + 1)
+        && data.cylinders in cylinderCounts()
+        && data.bodyType in bodyTypes()
+        && data.fullOption is bool
+        && data.registrationStatus in registrationStatuses()
+        && hasValidRegistrationDates(data)
+        && isWholeNumberBetween(data.priceUsd, 1, 1000000)
+        && isDayUpToToday(data.dateRegistered)
+        && data.updatedAt == request.time;
+    }
+
+    function isCompletedPrivateCarTransaction(transactionId) {
+      let transaction = get(/databases/$(database)/documents/transactions/$(transactionId)).data;
+      return transaction.status == 'completed'
+        && transaction.type in priceRecordTransactionTypes();
+    }
+
+    function hasValidSource(recordId, data) {
+      return data.source in priceRecordSources()
+        && ((data.source == 'office'
+            && data.transactionId == recordId
+            && isCompletedPrivateCarTransaction(recordId))
+          || (data.source == 'external'
+            && data.transactionId == null));
+    }
+
+    function isValidNewPriceRecord(recordId, data) {
+      return hasValidPriceRecordDetails(data)
+        && hasValidSource(recordId, data)
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidPriceRecordCorrection() {
+      return hasValidPriceRecordDetails(request.resource.data)
+        && !changedFields().hasAny(['source', 'transactionId', 'createdBy', 'createdAt']);
+    }
+
     match /staff/{uid} {
       allow read: if isSignedIn() && request.auth.uid == uid;
       allow write: if false;
@@ -185,6 +392,14 @@ service cloud.firestore {
           && isValidNewDocument(transactionId, documentId, request.resource.data);
         allow update, delete: if false;
       }
+    }
+
+    match /priceRecords/{recordId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && isValidNewPriceRecord(recordId, request.resource.data);
+      allow update: if isStaff() && isValidPriceRecordCorrection();
+      allow delete: if isStaff();
     }
   }
 }
