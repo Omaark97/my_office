@@ -55,6 +55,7 @@ service cloud.firestore {
         'type',
         'clientName',
         'clientNameLower',
+        'clientNameWords',
         'clientPhone',
         'customerId',
         'status',
@@ -90,6 +91,16 @@ service cloud.firestore {
       return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
     }
 
+    function maxClientNameWords() {
+      return 200;
+    }
+
+    function isValidClientNameWords(value) {
+      return value is list
+        && value.size() > 0
+        && value.size() <= maxClientNameWords();
+    }
+
     function isValidDateReceived(value) {
       return value is timestamp
         && value >= timestamp.date(1979, 12, 31)
@@ -99,6 +110,7 @@ service cloud.firestore {
     function hasValidDetails(data) {
       return isNonEmptyString(data.clientName)
         && isNonEmptyString(data.clientNameLower)
+        && isValidClientNameWords(data.clientNameWords)
         && isOptionalString(data.clientPhone)
         && data.type in transactionTypes()
         && isValidDateReceived(data.dateReceived);
@@ -123,6 +135,7 @@ service cloud.firestore {
       return changedFields().hasOnly([
           'clientName',
           'clientNameLower',
+          'clientNameWords',
           'clientPhone',
           'type',
           'dateReceived',

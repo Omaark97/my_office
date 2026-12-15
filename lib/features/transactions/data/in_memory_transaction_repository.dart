@@ -3,6 +3,7 @@ import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
 import '../domain/transaction_draft.dart';
+import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
 import '../domain/transaction_type.dart';
 import 'transaction_repository.dart';
@@ -22,9 +23,33 @@ class InMemoryTransactionRepository implements TransactionRepository {
   int _documentIds = 0;
 
   @override
-  Future<List<Transaction>> getTransactions() async {
-    final newestFirst = List.of(_transactions)..sort(_newestReceivedFirst);
-    return List.unmodifiable(newestFirst.take(transactionPageSize));
+  Future<TransactionPage> searchTransactions(
+    TransactionSearch search, {
+    TransactionCursor? after,
+  }) async {
+    final matching = _transactions.where(search.matches).toList()
+      ..sort(_newestReceivedFirst);
+    final start = after == null
+        ? 0
+        : matching.indexWhere((t) => _isAfter(t, after));
+    final remaining = start < 0 ? <Transaction>[] : matching.sublist(start);
+    final page = remaining.take(transactionPageSize).toList();
+    final hasMore = remaining.length > transactionPageSize;
+    return TransactionPage(
+      transactions: List.unmodifiable(page),
+      next: hasMore
+          ? TransactionCursor(
+              dateReceived: page.last.dateReceived,
+              id: page.last.id,
+            )
+          : null,
+    );
+  }
+
+  static bool _isAfter(Transaction transaction, TransactionCursor cursor) {
+    final byDate = transaction.dateReceived.compareTo(cursor.dateReceived);
+    return byDate < 0 ||
+        (byDate == 0 && transaction.id.compareTo(cursor.id) < 0);
   }
 
   @override

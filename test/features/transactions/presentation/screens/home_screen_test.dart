@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_office/features/transactions/data/in_memory_transaction_repository.dart';
 import 'package:my_office/features/transactions/data/transaction_repository.dart';
 import 'package:my_office/features/transactions/domain/archive_access_denied_exception.dart';
-import 'package:my_office/features/transactions/domain/transaction.dart';
+import 'package:my_office/features/transactions/domain/transaction_search.dart';
 import 'package:my_office/features/transactions/domain/transaction_status.dart';
 import 'package:my_office/features/transactions/presentation/load_error_message.dart';
 import 'package:my_office/features/transactions/presentation/screens/home_screen.dart';
@@ -18,7 +18,10 @@ class _FailingRepository extends InMemoryTransactionRepository {
   final Object error;
 
   @override
-  Future<List<Transaction>> getTransactions() async => throw error;
+  Future<TransactionPage> searchTransactions(
+    TransactionSearch search, {
+    TransactionCursor? after,
+  }) async => throw error;
 }
 
 Future<void> _pumpHome(

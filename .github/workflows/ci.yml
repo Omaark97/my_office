@@ -66,3 +66,7 @@ jobs:
 
       - name: Run rules tests on the emulator
         run: npm run test:emulator
+
+      - name: Test the client name words script
+        working-directory: tool/migrate_client_name_words
+        run: npm test

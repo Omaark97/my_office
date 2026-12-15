@@ -1,12 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../data/firestore_transaction_repository.dart';
 import '../data/transaction_repository.dart';
+import '../domain/client_name_words.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
 import '../domain/transaction_draft.dart';
+import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
+import '../domain/transaction_type.dart';
 
 final transactionRepositoryProvider = Provider<TransactionRepository>(
   (ref) => FirestoreTransactionRepository(),
@@ -14,8 +18,48 @@ final transactionRepositoryProvider = Provider<TransactionRepository>(
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+final transactionSearchProvider =
+    NotifierProvider<TransactionSearchNotifier, TransactionSearch>(
+      TransactionSearchNotifier.new,
+    );
+
+class TransactionSearchNotifier extends Notifier<TransactionSearch> {
+  @override
+  TransactionSearch build() => const TransactionSearch();
+
+  void setClientName(String clientName) {
+    if (listEquals(searchWordsOf(clientName), state.nameWords)) return;
+    state = state.withClientName(clientName);
+  }
+
+  void setType(TransactionType? type) => state = state.withType(type);
+
+  void setStatus(TransactionStatus? status) => state = state.withStatus(status);
+
+  void setDays(DateTime? fromDay, DateTime? toDay) =>
+      state = state.withDays(fromDay, toDay);
+
+  void clear() => state = const TransactionSearch();
+}
+
+class TransactionResults {
+  const TransactionResults({
+    required this.transactions,
+    this.next,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
+  });
+
+  final List<Transaction> transactions;
+  final TransactionCursor? next;
+  final bool isLoadingMore;
+  final bool loadMoreFailed;
+
+  bool get hasMore => next != null;
+}
+
 final transactionListProvider =
-    AsyncNotifierProvider<TransactionListNotifier, List<Transaction>>(
+    AsyncNotifierProvider<TransactionListNotifier, TransactionResults>(
       TransactionListNotifier.new,
     );
 
@@ -23,14 +67,54 @@ final transactionProvider = FutureProvider.family<Transaction?, String>(
   (ref, id) => ref.watch(transactionRepositoryProvider).getTransaction(id),
 );
 
-class TransactionListNotifier extends AsyncNotifier<List<Transaction>> {
+class TransactionListNotifier extends AsyncNotifier<TransactionResults> {
   @override
-  Future<List<Transaction>> build() {
-    return ref.watch(transactionRepositoryProvider).getTransactions();
+  Future<TransactionResults> build() async {
+    final search = ref.watch(transactionSearchProvider);
+    final page = await ref
+        .watch(transactionRepositoryProvider)
+        .searchTransactions(search);
+    return TransactionResults(transactions: page.transactions, next: page.next);
   }
 
   TransactionRepository get _repository =>
       ref.read(transactionRepositoryProvider);
+
+  bool _stillShowing(TransactionResults results) =>
+      ref.mounted && !state.isLoading && identical(state.value, results);
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.isLoadingMore) return;
+    final loading = TransactionResults(
+      transactions: current.transactions,
+      next: current.next,
+      isLoadingMore: true,
+    );
+    state = AsyncData(loading);
+    try {
+      final page = await _repository.searchTransactions(
+        ref.read(transactionSearchProvider),
+        after: current.next,
+      );
+      if (!_stillShowing(loading)) return;
+      state = AsyncData(
+        TransactionResults(
+          transactions: [...current.transactions, ...page.transactions],
+          next: page.next,
+        ),
+      );
+    } catch (_) {
+      if (!_stillShowing(loading)) return;
+      state = AsyncData(
+        TransactionResults(
+          transactions: current.transactions,
+          next: current.next,
+          loadMoreFailed: true,
+        ),
+      );
+    }
+  }
 
   Future<String> addTransaction(TransactionDraft draft) async {
     final createdBy = ref.read(currentUserIdProvider);

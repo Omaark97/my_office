@@ -68,6 +68,7 @@ void main() {
 
       expect(data['clientName'], '  أَحمـد   مصطفى  ');
       expect(data['clientNameLower'], 'احمد مصطفي');
+      expect(data['clientNameWords'], containsAll(['احمد', 'مصطفي', 'مص']));
     });
 
     test('uses server time for createdAt and updatedAt', () {
@@ -108,6 +109,7 @@ void main() {
         'type',
         'clientName',
         'clientNameLower',
+        'clientNameWords',
         'clientPhone',
         'customerId',
         'status',
@@ -130,6 +132,7 @@ void main() {
           'type': 'lienRelease',
           'clientName': 'فاطمة',
           'clientNameLower': 'فاطمه',
+          'clientNameWords': ['ف', 'فا', 'فاط', 'فاطم', 'فاطمه'],
           'clientPhone': '03 123 456',
           'dateReceived': Timestamp.fromDate(DateTime.utc(2024, 5, 15, 12)),
           'updatedAt': FieldValue.serverTimestamp(),

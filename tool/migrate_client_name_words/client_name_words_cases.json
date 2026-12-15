@@ -1,0 +1,210 @@
+[
+  {
+    "name": "Test User 1",
+    "words": [
+      "t",
+      "te",
+      "tes",
+      "test",
+      "u",
+      "us",
+      "use",
+      "user",
+      "1"
+    ]
+  },
+  {
+    "name": "  TEST   user\t2 ",
+    "words": [
+      "t",
+      "te",
+      "tes",
+      "test",
+      "u",
+      "us",
+      "use",
+      "user",
+      "2"
+    ]
+  },
+  {
+    "name": "El Khatib",
+    "words": [
+      "e",
+      "el",
+      "k",
+      "kh",
+      "kha",
+      "khat",
+      "khati",
+      "khatib"
+    ]
+  },
+  {
+    "name": "El-Khatib",
+    "words": [
+      "e",
+      "el",
+      "k",
+      "kh",
+      "kha",
+      "khat",
+      "khati",
+      "khatib"
+    ]
+  },
+  {
+    "name": "Elkhatib",
+    "words": [
+      "e",
+      "el",
+      "elk",
+      "elkh",
+      "elkha",
+      "elkhat",
+      "elkhati",
+      "elkhatib",
+      "k",
+      "kh",
+      "kha",
+      "khat",
+      "khati",
+      "khatib"
+    ]
+  },
+  {
+    "name": "Al-Hassan",
+    "words": [
+      "a",
+      "al",
+      "h",
+      "ha",
+      "has",
+      "hass",
+      "hassa",
+      "hassan"
+    ]
+  },
+  {
+    "name": "Eli",
+    "words": [
+      "e",
+      "el",
+      "eli"
+    ]
+  },
+  {
+    "name": "Alan",
+    "words": [
+      "a",
+      "al",
+      "ala",
+      "alan"
+    ]
+  },
+  {
+    "name": "الخطيب",
+    "words": [
+      "ا",
+      "ال",
+      "الخ",
+      "الخط",
+      "الخطي",
+      "الخطيب",
+      "خ",
+      "خط",
+      "خطي",
+      "خطيب"
+    ]
+  },
+  {
+    "name": "أحمد الخطيب",
+    "words": [
+      "ا",
+      "اح",
+      "احم",
+      "احمد",
+      "ال",
+      "الخ",
+      "الخط",
+      "الخطي",
+      "الخطيب",
+      "خ",
+      "خط",
+      "خطي",
+      "خطيب"
+    ]
+  },
+  {
+    "name": "مُحَمَّد مصطفى",
+    "words": [
+      "م",
+      "مح",
+      "محم",
+      "محمد",
+      "مص",
+      "مصط",
+      "مصطف",
+      "مصطفي"
+    ]
+  },
+  {
+    "name": "الي",
+    "words": [
+      "ا",
+      "ال",
+      "الي"
+    ]
+  },
+  {
+    "name": "أحمد، علي",
+    "words": [
+      "ا",
+      "اح",
+      "احم",
+      "احمد",
+      "ع",
+      "عل",
+      "علي"
+    ]
+  },
+  {
+    "name": "O'Brien",
+    "words": [
+      "o",
+      "b",
+      "br",
+      "bri",
+      "brie",
+      "brien"
+    ]
+  },
+  {
+    "name": "Testuserwithaverylongname",
+    "words": [
+      "t",
+      "te",
+      "tes",
+      "test",
+      "testu",
+      "testus",
+      "testuse",
+      "testuser",
+      "testuserw",
+      "testuserwi",
+      "testuserwit",
+      "testuserwith",
+      "testuserwitha",
+      "testuserwithav",
+      "testuserwithave"
+    ]
+  },
+  {
+    "name": "-- . --",
+    "words": []
+  },
+  {
+    "name": "",
+    "words": []
+  }
+]

@@ -35,8 +35,8 @@ void main() {
       container.read(transactionListProvider.notifier);
 
   Future<Transaction> listed(String id) async {
-    final transactions = await container.read(transactionListProvider.future);
-    return transactions.firstWhere((t) => t.id == id);
+    final results = await container.read(transactionListProvider.future);
+    return results.transactions.firstWhere((t) => t.id == id);
   }
 
   final draft = TransactionDraft(
@@ -47,9 +47,10 @@ void main() {
   );
 
   test('loads the transactions from the repository', () async {
-    final transactions = await container.read(transactionListProvider.future);
+    final results = await container.read(transactionListProvider.future);
 
-    expect(transactions, hasLength(5));
+    expect(results.transactions, hasLength(5));
+    expect(results.hasMore, isFalse);
   });
 
   group('addTransaction', () {
@@ -128,7 +129,9 @@ void main() {
 
     test('leaves the other transactions alone', () async {
       Future<Map<String, TransactionStatus>> otherStatuses() async => {
-        for (final t in await container.read(transactionListProvider.future))
+        for (final t in (await container.read(
+          transactionListProvider.future,
+        )).transactions)
           if (t.id != 'test-2') t.id: t.status,
       };
       final before = await otherStatuses();

@@ -32,6 +32,7 @@ My family runs a notary services office that handles dozens of vehicle ownership
 ### ✅ Built so far
 - Home screen with horizontal scrollable Quick Access cards (Identification Documents, Vehicle Sale Deeds, Sale Power of Attorney, Special Power of Attorney)
 - Searchable transaction list with status indicators (completed / pending)
+- Search by client name (any word, Arabic or English), type, status and date received
 - Clean Material Design UI built with custom widgets
 
 ### 🛠️ Coming next
@@ -116,6 +117,7 @@ Until the app can add transactions, you can add one by hand in **Firestore → t
 | `type` | string | `lienRelease` |
 | `clientName` | string | `Test User 1` |
 | `clientNameLower` | string | `test user 1` |
+| `clientNameWords` | array | leave it out, then run the name words script below |
 | `clientPhone` | null | |
 | `customerId` | null | |
 | `status` | string | `pending` |
@@ -166,6 +168,46 @@ Price records (`priceRecords` in Firestore) collect registration prices of priva
 - Completing a Private Car Registration or Private Car Ownership Transfer opens the price form. It can be skipped and added later from the transaction page.
 - The tag icon on the home screen opens the list, where external cars can be added and any record corrected or deleted.
 - The security rules check every field; after changing `firestore.rules`, deploy them with `firebase deploy --only firestore:rules`.
+
+### Search
+
+The home search finds a client by the beginning of **any word** of the name, so "مصطفى" finds "أحمد مصطفى" and "khat" finds "El Khatib". Arabic spelling differences (أ/إ/آ, ة/ه, ى/ي, tashkeel) are ignored, and words are also found without a leading "ال", "El" or "Al" ("خطيب" finds "الخطيب").
+
+Each transaction stores these word beginnings in `clientNameWords`. The type, status and date filters work together with the name. Results come 50 at a time with **Load more**.
+
+The searches need the indexes in `firestore.indexes.json`. Deploy them with the rules:
+
+```bash
+rules_test/node_modules/.bin/firebase deploy --only firestore --project YOUR_PROJECT_ID
+```
+
+New indexes take a few minutes to build. Until then, a search can fail with an index error.
+
+#### One-time: add name words to existing transactions
+
+Transactions saved before search existed have no `clientNameWords`, so they don't show up in name searches. The app can't add them to completed or cancelled transactions, because the rules lock those. A one-time script does it with the Firebase Admin SDK from your Mac. The Admin SDK skips the security rules, so the rules stay strict. The script only adds `clientNameWords` and changes nothing else, not even `updatedAt`.
+
+1. Deploy the rules and indexes (above) and install the new app version first.
+2. Create a temporary key: **Project settings → Service accounts → Generate new private key**. Save it **outside this repository**, for example `~/firebase-keys/my-office-admin.json`. Never commit it (key files are also git-ignored).
+3. Install and do a dry run. It lists the transaction ids that need words and writes nothing:
+
+   ```bash
+   cd tool/migrate_client_name_words
+   npm ci
+   export GOOGLE_APPLICATION_CREDENTIALS="$HOME/firebase-keys/my-office-admin.json"
+   npm run migrate -- --project YOUR_PROJECT_ID
+   ```
+
+4. Write the words, then run the dry run once more. It should report `Need clientNameWords: 0`:
+
+   ```bash
+   npm run migrate -- --project YOUR_PROJECT_ID --write
+   npm run migrate -- --project YOUR_PROJECT_ID
+   ```
+
+5. Delete the key: remove the file, run `unset GOOGLE_APPLICATION_CREDENTIALS`, and in **Google Cloud console → IAM & Admin → Service accounts → firebase-adminsdk → Keys**, delete the key.
+
+The script is safe to run again; it skips transactions that already have the right words. `client_name_words.mjs` is a copy of the app's Dart function, and both are tested against the same cases in `client_name_words_cases.json`.
 
 ### Run
 

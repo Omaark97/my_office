@@ -7,6 +7,7 @@ import 'package:my_office/features/transactions/domain/transaction.dart';
 import 'package:my_office/features/transactions/domain/transaction_draft.dart';
 import 'package:my_office/features/transactions/domain/transaction_status.dart';
 import 'package:my_office/features/transactions/domain/transaction_type.dart';
+import 'package:my_office/features/transactions/domain/transaction_search.dart';
 
 void main() {
   group('with the default test data', () {
@@ -15,7 +16,9 @@ void main() {
     setUp(() => repository = InMemoryTransactionRepository());
 
     test('returns the test transactions newest received first', () async {
-      final transactions = await repository.getTransactions();
+      final transactions = (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions;
 
       expect(transactions.map((t) => t.clientName), [
         'Test User 2',
@@ -37,7 +40,9 @@ void main() {
     });
 
     test('document storage paths sit in the transaction folder', () async {
-      for (final transaction in await repository.getTransactions()) {
+      for (final transaction in (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions) {
         for (final doc in await repository.getDocuments(transaction.id)) {
           expect(
             doc.storagePath,
@@ -55,7 +60,9 @@ void main() {
     setUp(() => repository = InMemoryTransactionRepository(clock: () => now));
 
     Future<Transaction> saved(String id) async =>
-        (await repository.getTransactions()).firstWhere((t) => t.id == id);
+        (await repository.searchTransactions(
+          const TransactionSearch(),
+        )).transactions.firstWhere((t) => t.id == id);
 
     test('completing sets dateCompleted and updatedAt to now', () async {
       await repository.updateStatus('test-2', TransactionStatus.completed);
@@ -108,7 +115,9 @@ void main() {
       documents: {},
     );
 
-    final transactions = await repository.getTransactions();
+    final transactions = (await repository.searchTransactions(
+      const TransactionSearch(),
+    )).transactions;
 
     expect(transactions, hasLength(transactionPageSize));
     expect(transactions.first.id, 'tx-${transactionPageSize + 4}');
@@ -131,7 +140,9 @@ void main() {
       documents: {},
     );
 
-    final transactions = await repository.getTransactions();
+    final transactions = (await repository.searchTransactions(
+      const TransactionSearch(),
+    )).transactions;
     expect(transactions.single.clientName, 'Test User 9');
   });
 
@@ -158,7 +169,12 @@ void main() {
       expect(created.clientPhone, '03 123 456');
       expect(created.createdBy, 'test-staff-uid');
       expect(created.createdAt, now);
-      expect((await repository.getTransactions()).first.id, id);
+      expect(
+        (await repository.searchTransactions(
+          const TransactionSearch(),
+        )).transactions.first.id,
+        id,
+      );
     });
 
     test('getTransaction returns null for an unknown id', () async {
