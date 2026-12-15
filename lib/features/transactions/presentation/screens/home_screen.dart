@@ -8,6 +8,7 @@ import '../transaction_status_style.dart';
 import '../load_error_message.dart';
 import '../transaction_icons.dart';
 import '../transaction_providers.dart';
+import '../widgets/transaction_search_bar.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.title});
@@ -16,6 +17,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final transactions = ref.watch(transactionListProvider);
+    final hasFilters = ref.watch(
+      transactionSearchProvider.select((search) => search.hasFilters),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -378,22 +382,7 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 48),
             child: Row(
               children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: "Search transactions...",
-                      hintStyle: TextStyle(color: Colors.grey, fontSize: 14),
-                      prefixIcon: const Icon(Icons.search, color: Colors.teal),
-
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
+                const Expanded(child: TransactionSearchField()),
                 const SizedBox(width: 2),
 
                 Tooltip(
@@ -415,7 +404,8 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
 
-          SizedBox(height: 5),
+          const SizedBox(height: 8),
+          const TransactionFilterBar(),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 23, vertical: 16),
@@ -441,16 +431,24 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  data: (results) => results.transactions.isEmpty
+                  data: (results) =>
+                      results.transactions.isEmpty && !results.hasMore
                       ? Center(
                           child: Text(
-                            'No transactions yet',
+                            hasFilters
+                                ? 'No matching transactions'
+                                : 'No transactions yet',
                             style: TextStyle(color: Colors.grey.shade500),
                           ),
                         )
                       : ListView.builder(
-                          itemCount: results.transactions.length,
+                          itemCount:
+                              results.transactions.length +
+                              (results.hasMore ? 1 : 0),
                           itemBuilder: (context, index) {
+                            if (index == results.transactions.length) {
+                              return _LoadMoreRow(results: results);
+                            }
                             final t = results.transactions[index];
 
                             return ListTile(
@@ -472,6 +470,48 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LoadMoreRow extends ConsumerWidget {
+  const _LoadMoreRow({required this.results});
+
+  final TransactionResults results;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: results.isLoadingMore
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (results.loadMoreFailed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'Could not load more transactions',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(transactionListProvider.notifier).loadMore(),
+                    style: TextButton.styleFrom(foregroundColor: Colors.teal),
+                    child: Text(
+                      results.loadMoreFailed ? 'Try again' : 'Load more',
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
