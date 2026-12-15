@@ -441,7 +441,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  data: (transactions) => transactions.isEmpty
+                  data: (results) => results.transactions.isEmpty
                       ? Center(
                           child: Text(
                             'No transactions yet',
@@ -449,9 +449,9 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         )
                       : ListView.builder(
-                          itemCount: transactions.length,
+                          itemCount: results.transactions.length,
                           itemBuilder: (context, index) {
-                            final t = transactions[index];
+                            final t = results.transactions[index];
 
                             return ListTile(
                               onTap: () {

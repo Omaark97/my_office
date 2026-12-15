@@ -24,20 +24,6 @@ class FirestoreTransactionRepository implements TransactionRepository {
       _firestore.collection('transactions');
 
   @override
-  Future<List<Transaction>> getTransactions() {
-    return _guard(() async {
-      final snapshot = await _transactions
-          .orderBy('dateReceived', descending: true)
-          .limit(transactionPageSize)
-          .get(_withEstimatedServerTimes);
-      return [
-        for (final doc in snapshot.docs)
-          transactionFromFirestore(doc.id, doc.data()),
-      ];
-    });
-  }
-
-  @override
   Future<TransactionPage> searchTransactions(
     TransactionSearch search, {
     TransactionCursor? after,

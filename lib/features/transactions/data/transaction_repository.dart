@@ -8,8 +8,6 @@ import '../domain/transaction_status.dart';
 const transactionPageSize = 50;
 
 abstract class TransactionRepository {
-  Future<List<Transaction>> getTransactions();
-
   Future<TransactionPage> searchTransactions(
     TransactionSearch search, {
     TransactionCursor? after,

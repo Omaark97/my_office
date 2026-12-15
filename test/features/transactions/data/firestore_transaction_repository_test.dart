@@ -8,6 +8,7 @@ import 'package:my_office/features/transactions/domain/new_document.dart';
 import 'package:my_office/features/transactions/domain/transaction_draft.dart';
 import 'package:my_office/features/transactions/domain/transaction_status.dart';
 import 'package:my_office/features/transactions/domain/transaction_type.dart';
+import 'package:my_office/features/transactions/domain/transaction_search.dart';
 
 Map<String, dynamic> _savedTransaction({
   required String clientName,
@@ -42,9 +43,14 @@ void main() {
   CollectionReference<Map<String, dynamic>> transactions() =>
       firestore.collection('transactions');
 
-  group('getTransactions', () {
+  group('searchTransactions without filters', () {
     test('returns an empty list when there are none', () async {
-      expect(await repository.getTransactions(), isEmpty);
+      expect(
+        (await repository.searchTransactions(
+          const TransactionSearch(),
+        )).transactions,
+        isEmpty,
+      );
     });
 
     test('returns transactions newest received first', () async {
@@ -65,7 +71,9 @@ void main() {
             ),
           );
 
-      final result = await repository.getTransactions();
+      final result = (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions;
 
       expect(result.map((t) => t.id), ['new', 'old']);
       expect(result.first.dateReceived, DateTime.utc(2024, 6, 1, 12));
@@ -88,7 +96,9 @@ void main() {
             );
       }
 
-      final result = await repository.getTransactions();
+      final result = (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions;
 
       expect(result, hasLength(transactionPageSize));
     });
@@ -200,20 +210,28 @@ void main() {
       expect(saved['customerId'], isNull);
     });
 
-    test('can be read back with getTransaction and getTransactions', () async {
-      final id = await repository.createTransaction(
-        draft,
-        createdBy: 'test-staff-uid',
-      );
+    test(
+      'can be read back with getTransaction and searchTransactions',
+      () async {
+        final id = await repository.createTransaction(
+          draft,
+          createdBy: 'test-staff-uid',
+        );
 
-      final readBack = await repository.getTransaction(id);
-      expect(readBack!.id, id);
-      expect(readBack.clientName, 'فاطمة أحمد');
-      expect(readBack.clientPhone, '03 123 456');
-      expect(readBack.type, TransactionType.privateCarOwnershipTransfer);
-      expect(readBack.dateReceived, DateTime.utc(2024, 7, 1, 12));
-      expect((await repository.getTransactions()).single.id, id);
-    });
+        final readBack = await repository.getTransaction(id);
+        expect(readBack!.id, id);
+        expect(readBack.clientName, 'فاطمة أحمد');
+        expect(readBack.clientPhone, '03 123 456');
+        expect(readBack.type, TransactionType.privateCarOwnershipTransfer);
+        expect(readBack.dateReceived, DateTime.utc(2024, 7, 1, 12));
+        expect(
+          (await repository.searchTransactions(
+            const TransactionSearch(),
+          )).transactions.single.id,
+          id,
+        );
+      },
+    );
   });
 
   group('getTransaction', () {
@@ -246,7 +264,9 @@ void main() {
             ),
           );
 
-      final page = await repository.getTransactions();
+      final page = (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions;
       final old = await repository.getTransaction('old-paper-file');
 
       expect(page.map((t) => t.id), isNot(contains('old-paper-file')));

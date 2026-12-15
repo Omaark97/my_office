@@ -13,6 +13,7 @@ import 'package:my_office/features/transactions/domain/transaction_type.dart';
 import 'package:my_office/features/transactions/presentation/load_error_message.dart';
 import 'package:my_office/features/transactions/presentation/transaction_icons.dart';
 import 'package:my_office/features/transactions/presentation/transaction_providers.dart';
+import 'package:my_office/features/transactions/domain/transaction_search.dart';
 
 import '../../../auth/fake_auth_repository.dart';
 import '../../../../test_helpers.dart';
@@ -103,7 +104,12 @@ void main() {
 
     expect(find.text("Enter the client's name"), findsOneWidget);
     expect(find.text('Choose a transaction type'), findsOneWidget);
-    expect(await repository.getTransactions(), hasLength(5));
+    expect(
+      (await repository.searchTransactions(
+        const TransactionSearch(),
+      )).transactions,
+      hasLength(5),
+    );
   });
 
   testWidgets('a name of only tatweel is treated as empty', (tester) async {
@@ -193,9 +199,9 @@ void main() {
     expect(find.text('Pending'), findsOneWidget);
     expect(find.text('Received: 2026-11-13'), findsOneWidget);
 
-    final saved = (await repository.getTransactions()).firstWhere(
-      (t) => t.clientName == 'سامي يوسف',
-    );
+    final saved = (await repository.searchTransactions(
+      const TransactionSearch(),
+    )).transactions.firstWhere((t) => t.clientName == 'سامي يوسف');
     expect(saved.status, TransactionStatus.pending);
     expect(saved.clientPhone, '03 123 456');
     expect(saved.createdBy, testUser.uid);

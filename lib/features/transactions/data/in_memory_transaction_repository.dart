@@ -23,18 +23,12 @@ class InMemoryTransactionRepository implements TransactionRepository {
   int _documentIds = 0;
 
   @override
-  Future<List<Transaction>> getTransactions() async {
-    final newestFirst = List.of(_transactions)..sort(_newestReceivedFirst);
-    return List.unmodifiable(newestFirst.take(transactionPageSize));
-  }
-
-  @override
   Future<TransactionPage> searchTransactions(
     TransactionSearch search, {
     TransactionCursor? after,
   }) async {
     final matching = _transactions.where(search.matches).toList()
-      ..sort(_newestReceivedThenIdFirst);
+      ..sort(_newestReceivedFirst);
     final start = after == null
         ? 0
         : matching.indexWhere((t) => _isAfter(t, after));
@@ -50,11 +44,6 @@ class InMemoryTransactionRepository implements TransactionRepository {
             )
           : null,
     );
-  }
-
-  static int _newestReceivedThenIdFirst(Transaction a, Transaction b) {
-    final byDate = b.dateReceived.compareTo(a.dateReceived);
-    return byDate != 0 ? byDate : b.id.compareTo(a.id);
   }
 
   static bool _isAfter(Transaction transaction, TransactionCursor cursor) {
