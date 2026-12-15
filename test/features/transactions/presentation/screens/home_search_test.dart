@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +51,27 @@ Future<ProviderContainer> _pumpHome(
 }
 
 Finder _listed(String clientName) => find.widgetWithText(ListTile, clientName);
+
+void _expectEachLineCentered(WidgetTester tester, List<Finder> items) {
+  final screenWidth =
+      tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  final lines = <double, List<Rect>>{};
+  for (final item in items) {
+    final rect = tester.getRect(item);
+    final line = lines.keys.firstWhere(
+      (middle) => (middle - rect.center.dy).abs() < 8,
+      orElse: () => rect.center.dy,
+    );
+    lines.putIfAbsent(line, () => []).add(rect);
+  }
+  for (final line in lines.values) {
+    final left = line.map((rect) => rect.left).reduce(min);
+    final right = screenWidth - line.map((rect) => rect.right).reduce(max);
+    expect(left, greaterThanOrEqualTo(0));
+    expect(right, greaterThanOrEqualTo(0));
+    expect(left, closeTo(right, 1), reason: 'every line is centered');
+  }
+}
 
 Future<void> _typeName(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TransactionSearchField), text);
@@ -149,6 +172,61 @@ void main() {
     expect(_listed('Test User 1'), findsOneWidget);
     expect(_listed('Test User 3'), findsOneWidget);
     expect(_listed('Test User 2'), findsNothing);
+  });
+
+  group('the filter row is centered under the search bar', () {
+    Finder chip(String label) => find.widgetWithText(InputChip, label);
+
+    testWidgets('with no filters', (tester) async {
+      await _pumpHome(tester);
+
+      _expectEachLineCentered(tester, [
+        chip('Type'),
+        chip('Status'),
+        chip('Dates'),
+      ]);
+    });
+
+    testWidgets('with Clear all added', (tester) async {
+      final container = await _pumpHome(tester);
+
+      container
+          .read(transactionSearchProvider.notifier)
+          .setStatus(TransactionStatus.pending);
+      await tester.pumpAndSettle();
+
+      _expectEachLineCentered(tester, [
+        chip('Type'),
+        chip('Pending'),
+        chip('Dates'),
+        find.widgetWithText(TextButton, 'Clear all'),
+      ]);
+    });
+
+    testWidgets('long labels wrap to more lines, each centered', (
+      tester,
+    ) async {
+      final container = await _pumpHome(tester);
+
+      container.read(transactionSearchProvider.notifier)
+        ..setType(TransactionType.privateCarOwnershipTransfer)
+        ..setDays(DateTime(2024, 5, 1), DateTime(2024, 5, 31));
+      await tester.pumpAndSettle();
+
+      final items = [
+        chip(TransactionType.privateCarOwnershipTransfer.label),
+        chip('Status'),
+        chip('2024-05-01 to 2024-05-31'),
+        find.widgetWithText(TextButton, 'Clear all'),
+      ];
+      expect(
+        tester.getRect(items.last).top,
+        greaterThan(tester.getRect(items.first).bottom),
+        reason: 'the row wraps instead of running off the screen',
+      );
+      _expectEachLineCentered(tester, items);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('the dates chip opens a date range picker', (tester) async {

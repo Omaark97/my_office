@@ -103,10 +103,14 @@ class TransactionFilterBar extends ConsumerWidget {
     final type = search.type;
     final status = search.status;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 23),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
         children: [
           _FilterChip(
             icon: Icons.category_outlined,
@@ -121,7 +125,6 @@ class TransactionFilterBar extends ConsumerWidget {
             },
             onClear: () => notifier.setType(null),
           ),
-          const SizedBox(width: 8),
           _FilterChip(
             icon: Icons.flag_outlined,
             label: status?.label ?? 'Status',
@@ -140,7 +143,6 @@ class TransactionFilterBar extends ConsumerWidget {
             },
             onClear: () => notifier.setStatus(null),
           ),
-          const SizedBox(width: 8),
           _FilterChip(
             icon: Icons.date_range,
             label: _datesLabel(search),
@@ -148,14 +150,12 @@ class TransactionFilterBar extends ConsumerWidget {
             onTap: () => _pickDates(context, ref, search),
             onClear: () => notifier.setDays(null, null),
           ),
-          if (search.hasFilters) ...[
-            const SizedBox(width: 4),
+          if (search.hasFilters)
             TextButton(
               onPressed: notifier.clear,
               style: TextButton.styleFrom(foregroundColor: Colors.teal),
               child: const Text('Clear all'),
             ),
-          ],
         ],
       ),
     );
