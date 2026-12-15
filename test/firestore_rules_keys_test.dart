@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_office/features/price_records/domain/price_record_choices.dart';
 import 'package:my_office/features/price_records/domain/price_record_draft.dart';
+import 'package:my_office/features/transactions/domain/client_name_words.dart';
 import 'package:my_office/features/transactions/domain/document_category.dart';
 import 'package:my_office/features/transactions/domain/transaction_type.dart';
 
@@ -67,4 +68,13 @@ void main() {
       ]);
     },
   );
+
+  test('the rules allow as many client name words as the app writes', () {
+    final limit = RegExp(
+      r'function maxClientNameWords\(\) \{\s*return (\d+);',
+    ).firstMatch(rules);
+
+    expect(limit, isNotNull);
+    expect(int.parse(limit![1]!), maxClientNameWords);
+  });
 }

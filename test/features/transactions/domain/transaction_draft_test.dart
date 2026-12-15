@@ -42,6 +42,11 @@ void main() {
       expect(isValidClientName('ـــ'), isFalse);
       expect(isValidClientName('َُِ'), isFalse);
     });
+
+    test('rejects names made only of punctuation', () {
+      expect(isValidClientName('--'), isFalse);
+      expect(isValidClientName(' . / '), isFalse);
+    });
   });
 
   group('received dates', () {

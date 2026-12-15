@@ -51,6 +51,11 @@ app.*.map.json
 **/google-services.json
 **/GoogleService-Info.plist
 
+# Firebase Admin service account keys
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+
 # Environment files
 .env
 .env.local

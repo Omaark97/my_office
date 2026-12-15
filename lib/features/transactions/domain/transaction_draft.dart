@@ -1,4 +1,4 @@
-import 'client_name_search_key.dart';
+import 'client_name_words.dart';
 import 'phone_number.dart';
 import 'transaction_type.dart';
 
@@ -26,5 +26,5 @@ class TransactionDraft {
 }
 
 bool isValidClientName(String clientName) {
-  return clientNameSearchKey(clientName).isNotEmpty;
+  return searchWordsOf(clientName).isNotEmpty;
 }

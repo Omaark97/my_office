@@ -41,6 +41,7 @@ function savedTransaction(fields = {}) {
     type: 'lienRelease',
     clientName: 'Test User 1',
     clientNameLower: 'test user 1',
+    clientNameWords: ['t', 'te', 'tes', 'test', 'u', 'us', 'use', 'user', '1'],
     clientPhone: null,
     customerId: null,
     status: 'pending',
@@ -114,6 +115,9 @@ beforeEach(async () => {
       doc(db, 'transactions', 'cancelled-tx'),
       savedTransaction({ status: 'cancelled' }),
     );
+    const older = savedTransaction();
+    delete older.clientNameWords;
+    await setDoc(doc(db, 'transactions', 'older-pending-tx'), older);
     await setDoc(
       doc(db, 'transactions', 'pending-tx', 'documents', 'doc-1'),
       newDocument('pending-tx', 'doc-1', { uploadedAt: fixedTime }),
@@ -247,6 +251,16 @@ describe('staff creating a transaction', () => {
     await assertFails(create({ clientNameLower: '' }));
   });
 
+  it('needs the name words as a list of 1 to 200 entries', async () => {
+    const withoutWords = newTransaction();
+    delete withoutWords.clientNameWords;
+    await assertFails(setDoc(doc(staffDb(), 'transactions', 'new-tx'), withoutWords));
+    await assertFails(create({ clientNameWords: [] }));
+    await assertFails(create({ clientNameWords: 'test user 1' }));
+    await assertFails(create({ clientNameWords: Array.from({ length: 201 }, (_, i) => `w${i}`) }));
+    await assertSucceeds(create({ clientNameWords: Array.from({ length: 200 }, (_, i) => `w${i}`) }));
+  });
+
   it('cannot link a customer yet', async () => {
     await assertFails(create({ customerId: 'customer-uid' }));
   });
@@ -296,10 +310,18 @@ describe('staff correcting a pending transaction', () => {
       ...fields,
     });
 
-  it('can correct the client name and search key', async () => {
+  it('can correct the client name, search key and name words', async () => {
     await assertSucceeds(
-      correct({ clientName: 'Test User One', clientNameLower: 'test user one' }),
+      correct({
+        clientName: 'Test User One',
+        clientNameLower: 'test user one',
+        clientNameWords: ['t', 'te', 'tes', 'test', 'u', 'us', 'use', 'user', 'o', 'on', 'one'],
+      }),
     );
+  });
+
+  it('cannot empty the name words', async () => {
+    await assertFails(correct({ clientNameWords: [] }));
   });
 
   it('can correct the phone and the type', async () => {
@@ -422,6 +444,34 @@ describe('completed and cancelled transactions are locked', () => {
 
   it('cannot correct a cancelled transaction', async () => {
     await assertFails(change('cancelled-tx', { clientPhone: '11 111 111' }));
+  });
+
+  it('the app cannot add or change name words on them', async () => {
+    await assertFails(change('completed-tx', { clientNameWords: ['x'] }));
+    await assertFails(change('cancelled-tx', { clientNameWords: ['x'] }));
+  });
+});
+
+describe('older transactions saved before name words existed', () => {
+  const change = (fields) =>
+    updateDoc(doc(staffDb(), 'transactions', 'older-pending-tx'), {
+      updatedAt: serverTimestamp(),
+      ...fields,
+    });
+
+  it('can still be completed', async () => {
+    await assertSucceeds(change({ status: 'completed', dateCompleted: serverTimestamp() }));
+  });
+
+  it('can be cancelled', async () => {
+    await assertSucceeds(change({ status: 'cancelled' }));
+  });
+
+  it('a correction must add the name words', async () => {
+    await assertFails(change({ clientPhone: '11 111 111' }));
+    await assertSucceeds(
+      change({ clientPhone: '11 111 111', clientNameWords: ['t', 'te', 'test'] }),
+    );
   });
 });
 

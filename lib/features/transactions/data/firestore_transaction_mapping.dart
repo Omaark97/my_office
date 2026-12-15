@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 
 import '../domain/archive_access_denied_exception.dart';
 import '../domain/client_name_search_key.dart';
+import '../domain/client_name_words.dart';
 import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
@@ -58,6 +59,7 @@ Map<String, dynamic> _detailsOf(TransactionDraft draft) {
     'type': draft.type.key,
     'clientName': draft.clientName,
     'clientNameLower': clientNameSearchKey(draft.clientName),
+    'clientNameWords': clientNameWords(draft.clientName),
     'clientPhone': draft.clientPhone,
     'dateReceived': Timestamp.fromDate(draft.dateReceived),
   };
