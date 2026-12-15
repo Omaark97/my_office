@@ -3,7 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
+import '../domain/client_name_words.dart';
 import '../domain/transaction_draft.dart';
+import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
 import 'firestore_transaction_mapping.dart';
 import 'transaction_repository.dart';
@@ -33,6 +35,68 @@ class FirestoreTransactionRepository implements TransactionRepository {
           transactionFromFirestore(doc.id, doc.data()),
       ];
     });
+  }
+
+  @override
+  Future<TransactionPage> searchTransactions(
+    TransactionSearch search, {
+    TransactionCursor? after,
+  }) {
+    return _guard(() async {
+      var query = _searchQuery(search)
+          .orderBy('dateReceived', descending: true)
+          .orderBy(FieldPath.documentId, descending: true);
+      if (after != null) {
+        final lastSeen = await _transactions.doc(after.id).get();
+        query = query.startAfterDocument(lastSeen);
+      }
+      final snapshot = await query
+          .limit(transactionPageSize + 1)
+          .get(_withEstimatedServerTimes);
+      final fetched = [
+        for (final doc in snapshot.docs.take(transactionPageSize))
+          transactionFromFirestore(doc.id, doc.data()),
+      ];
+      final hasMore = snapshot.docs.length > transactionPageSize;
+      return TransactionPage(
+        transactions: fetched.where(search.matches).toList(),
+        next: hasMore
+            ? TransactionCursor(
+                dateReceived: fetched.last.dateReceived,
+                id: fetched.last.id,
+              )
+            : null,
+      );
+    });
+  }
+
+  Query<Map<String, dynamic>> _searchQuery(TransactionSearch search) {
+    Query<Map<String, dynamic>> query = _transactions;
+    final nameWord = longestSearchWord(search.nameWords);
+    if (nameWord != null) {
+      query = query.where('clientNameWords', arrayContains: nameWord);
+    }
+    if (search.type != null) {
+      query = query.where('type', isEqualTo: search.type!.key);
+    }
+    if (search.status != null) {
+      query = query.where('status', isEqualTo: search.status!.key);
+    }
+    final from = search.receivedFrom;
+    if (from != null) {
+      query = query.where(
+        'dateReceived',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(from),
+      );
+    }
+    final before = search.receivedBefore;
+    if (before != null) {
+      query = query.where(
+        'dateReceived',
+        isLessThan: Timestamp.fromDate(before),
+      );
+    }
+    return query;
   }
 
   @override

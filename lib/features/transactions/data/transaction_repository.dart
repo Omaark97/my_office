@@ -2,12 +2,18 @@ import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
 import '../domain/transaction_draft.dart';
+import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
 
 const transactionPageSize = 50;
 
 abstract class TransactionRepository {
   Future<List<Transaction>> getTransactions();
+
+  Future<TransactionPage> searchTransactions(
+    TransactionSearch search, {
+    TransactionCursor? after,
+  });
 
   Future<Transaction?> getTransaction(String id);
 
