@@ -442,6 +442,8 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         )
                       : ListView.builder(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
                           itemCount:
                               results.transactions.length +
                               (results.hasMore ? 1 : 0),

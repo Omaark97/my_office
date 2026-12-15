@@ -93,6 +93,79 @@ void main() {
     expect(_listed('Test User 1'), findsNothing);
   });
 
+  group('the keyboard closes', () {
+    bool keyboardOpen(WidgetTester tester) => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode
+        .hasFocus;
+
+    Future<void> openKeyboard(WidgetTester tester) async {
+      await tester.tap(find.byType(TransactionSearchField));
+      await tester.pumpAndSettle();
+      expect(keyboardOpen(tester), isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+    }
+
+    testWidgets('when the list is scrolled', (tester) async {
+      await _pumpHome(tester);
+      await openKeyboard(tester);
+
+      await tester.drag(_listed('Test User 2'), const Offset(0, -100));
+      await tester.pumpAndSettle();
+
+      expect(keyboardOpen(tester), isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(
+        tester
+            .widget<ListView>(
+              find.ancestor(
+                of: _listed('Test User 2'),
+                matching: find.byType(ListView),
+              ),
+            )
+            .keyboardDismissBehavior,
+        ScrollViewKeyboardDismissBehavior.onDrag,
+      );
+    });
+
+    testWidgets('when tapping outside the search field', (tester) async {
+      await _pumpHome(tester);
+      await openKeyboard(tester);
+
+      await tester.tap(find.text('Quick Access'));
+      await tester.pumpAndSettle();
+
+      expect(keyboardOpen(tester), isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('with the search key, which also searches right away', (
+      tester,
+    ) async {
+      await _pumpHome(tester);
+      await openKeyboard(tester);
+      await tester.enterText(find.byType(TransactionSearchField), 'user 3');
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump();
+
+      expect(keyboardOpen(tester), isFalse);
+      expect(_listed('Test User 3'), findsOneWidget);
+      expect(_listed('Test User 1'), findsNothing);
+    });
+
+    testWidgets('but stays open while typing in the field', (tester) async {
+      await _pumpHome(tester);
+      await openKeyboard(tester);
+
+      await tester.tap(find.byType(TransactionSearchField));
+      await tester.pumpAndSettle();
+
+      expect(keyboardOpen(tester), isTrue);
+    });
+  });
+
   testWidgets('a family name finds the client, in Arabic and English', (
     tester,
   ) async {

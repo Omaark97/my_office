@@ -50,6 +50,11 @@ class _TransactionSearchFieldState
     });
   }
 
+  void _searchNow(String text) {
+    _typingPause?.cancel();
+    ref.read(transactionSearchProvider.notifier).setClientName(text);
+  }
+
   void _clearName() {
     _typingPause?.cancel();
     _controller.clear();
@@ -70,6 +75,8 @@ class _TransactionSearchFieldState
     return TextField(
       controller: _controller,
       onChanged: _onChanged,
+      onSubmitted: _searchNow,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: "Search transactions...",
