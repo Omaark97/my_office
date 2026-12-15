@@ -33,21 +33,17 @@ class _HeldStorage extends FakeDocumentStorage {
 
   @override
   Future<StoredFile> upload({
-    required String transactionId,
-    required String documentId,
+    required String storagePath,
     required Uint8List bytes,
     required String contentType,
-    required String extension,
     void Function(double fractionSent)? onProgress,
   }) async {
     onProgress?.call(0.4);
     await release.future;
     return super.upload(
-      transactionId: transactionId,
-      documentId: documentId,
+      storagePath: storagePath,
       bytes: bytes,
       contentType: contentType,
-      extension: extension,
       onProgress: onProgress,
     );
   }
@@ -106,7 +102,7 @@ class _Harness {
   ) async {
     final id = repository.newDocumentId(transactionId);
     final extension = mimeType == pdfMimeType ? 'pdf' : 'png';
-    final path = documentStoragePath(
+    final path = transactionDocumentPath(
       transactionId: transactionId,
       documentId: id,
       extension: extension,

@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../transactions/domain/document_category.dart';
 import '../../transactions/domain/new_document.dart';
-import '../../transactions/domain/transaction_document.dart';
+import '../../transactions/domain/archive_file.dart';
 import '../../transactions/presentation/transaction_providers.dart';
 import '../data/document_opener.dart';
 import '../data/document_picker.dart';
@@ -105,11 +105,13 @@ class DocumentUploadNotifier extends Notifier<UploadProgress?> {
         final document = prepared[index];
         final documentId = repository.newDocumentId(transactionId);
         final stored = await storage.upload(
-          transactionId: transactionId,
-          documentId: documentId,
+          storagePath: transactionDocumentPath(
+            transactionId: transactionId,
+            documentId: documentId,
+            extension: document.extension,
+          ),
           bytes: document.bytes,
           contentType: document.mimeType,
-          extension: document.extension,
           onProgress: (sent) {
             if (!ref.mounted) return;
             state = UploadProgress(
@@ -212,7 +214,7 @@ class DocumentOpenController {
 
   final Ref _ref;
 
-  Future<void> openPdf(TransactionDocument document) async {
+  Future<void> openPdf(ArchiveFile document) async {
     final bytes = await _ref
         .read(documentStorageProvider)
         .download(document.storagePath);
@@ -236,7 +238,7 @@ class DocumentShareController {
 
   final Ref _ref;
 
-  Future<void> share(TransactionDocument document) async {
+  Future<void> share(ArchiveFile document) async {
     final bytes = await _ref
         .read(documentStorageProvider)
         .download(document.storagePath);

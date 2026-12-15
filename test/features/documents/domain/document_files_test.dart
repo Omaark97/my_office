@@ -192,7 +192,7 @@ void main() {
 
   test('the storage path sits in the transaction folder', () {
     expect(
-      documentStoragePath(
+      transactionDocumentPath(
         transactionId: 'tx-1',
         documentId: 'doc-1',
         extension: 'jpg',

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
-import '../../transactions/domain/transaction_document.dart';
+import '../../transactions/domain/archive_file.dart';
 import '../data/document_picker.dart';
 import '../domain/document_files.dart';
 import 'document_error_message.dart';
@@ -76,11 +75,11 @@ Future<List<PickedDocumentFile>> _pickFiles(
 Future<void> openDocument(
   BuildContext context,
   WidgetRef ref,
-  String transactionId,
-  TransactionDocument document,
-) async {
+  ArchiveFile document, {
+  required String imageViewerRoute,
+}) async {
   if (!document.isPdf) {
-    await context.push(AppRoutes.documentViewer(transactionId, document.id));
+    await context.push(imageViewerRoute);
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
@@ -106,7 +105,7 @@ Future<void> openDocument(
 Future<void> shareDocument(
   BuildContext context,
   WidgetRef ref,
-  TransactionDocument document,
+  ArchiveFile document,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(

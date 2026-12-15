@@ -274,8 +274,15 @@ class TransactionDetailScreen extends ConsumerWidget {
                     children: documents.map((doc) {
                       return InkWell(
                         borderRadius: BorderRadius.circular(8),
-                        onTap: () =>
-                            openDocument(context, ref, transaction.id, doc),
+                        onTap: () => openDocument(
+                          context,
+                          ref,
+                          doc,
+                          imageViewerRoute: AppRoutes.documentViewer(
+                            transaction.id,
+                            doc.id,
+                          ),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Row(
