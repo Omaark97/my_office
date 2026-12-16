@@ -1,0 +1,16 @@
+{
+  "name": "my-office-backup",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test backup_plan.test.mjs",
+    "test:emulator": "../../rules_test/node_modules/.bin/firebase emulators:exec --only firestore,storage --project demo-my-office \"node --test backup.emulator.test.mjs\"",
+    "backup": "node backup.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "14.5.1"
+  }
+}
