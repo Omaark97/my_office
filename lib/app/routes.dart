@@ -34,6 +34,10 @@ abstract final class AppRoutes {
   static const standaloneDocumentPattern = '/documents/standalone/:id';
   static String standaloneDocument(String id) => '/documents/standalone/$id';
 
+  static const attachStandalonePattern = '/documents/standalone/:id/attach';
+  static String attachStandalone(String id) =>
+      '/documents/standalone/$id/attach';
+
   static const standaloneImagePattern = '/documents/standalone/:id/image';
   static String standaloneImage(String id) => '/documents/standalone/$id/image';
 }

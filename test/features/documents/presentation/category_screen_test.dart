@@ -341,4 +341,182 @@ void main() {
 
     expect(find.text('Load more'), findsNothing);
   });
+
+  group('editing and attaching', () {
+    Future<String> openStandalonePage(
+      WidgetTester tester,
+      _Harness harness, {
+      String clientName = 'Test User A',
+    }) async {
+      final id = await harness.storedStandalone(
+        clientName,
+        mimeType: pdfMimeType,
+        bytes: fakePdfBytes,
+      );
+      await harness.open(tester, DocumentCategory.policeReport);
+      harness.container
+          .read(routerProvider)
+          .push(AppRoutes.standaloneDocument(id));
+      await tester.pumpAndSettle();
+      return id;
+    }
+
+    testWidgets('the client name, note and category can be corrected', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      final id = await openStandalonePage(tester, harness, clientName: 'Tst');
+
+      await _tap(tester, find.byTooltip('Edit details'));
+      expect(find.text('EDIT DETAILS'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Client name'),
+        'Test User A',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Note (optional)'),
+        'Second copy',
+      );
+      await _tap(tester, find.text('Police Reports').last);
+      await _tap(tester, find.text('Vehicle Sale Deeds').last);
+      await _tap(tester, find.text('Save changes'));
+
+      expect(find.text('Details saved'), findsOneWidget);
+      expect(find.text('Test User A'), findsOneWidget);
+      expect(find.text('Second copy'), findsOneWidget);
+      expect(find.text('Vehicle Sale Deeds'), findsOneWidget);
+      final saved = (await harness.data.standalone.get(id))!;
+      expect(saved.category, DocumentCategory.saleDeed);
+      expect(saved.correctedBy, testUser.uid);
+      expect(saved.storagePath, 'standaloneDocuments/$id.pdf');
+    });
+
+    testWidgets('attaching searches for the client and asks first', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      final id = await openStandalonePage(tester, harness);
+
+      expect(find.text('Not attached to a transaction'), findsOneWidget);
+      await _tap(tester, find.text('Attach to transaction'));
+
+      expect(find.text('Attach to Transaction'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Test User A'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Test User B'), findsNothing);
+      await _tap(tester, find.widgetWithText(ListTile, 'Test User A'));
+
+      expect(find.text('Attach to this transaction?'), findsOneWidget);
+      expect(
+        find.textContaining('Document client: Test User A'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Transaction client: Test User A'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.widgetWithText(ElevatedButton, 'Attach'));
+
+      expect(find.text('Document attached'), findsOneWidget);
+      expect(find.text('Not attached to a transaction'), findsNothing);
+      expect(find.text('Attach to transaction'), findsNothing);
+      expect(find.textContaining('Attached 2026-12-01'), findsOneWidget);
+      expect((await harness.data.standalone.get(id))!.transactionId, 'tx-a');
+    });
+
+    testWidgets('a different client name is shown and still allowed', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      final id = await openStandalonePage(
+        tester,
+        harness,
+        clientName: 'Test Agent 9',
+      );
+
+      await _tap(tester, find.text('Attach to transaction'));
+      await _tap(tester, find.byTooltip('Clear name'));
+      await _tap(tester, find.widgetWithText(ListTile, 'Test User B'));
+
+      expect(
+        find.textContaining('Document client: Test Agent 9'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Transaction client: Test User B'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.widgetWithText(ElevatedButton, 'Attach'));
+
+      expect((await harness.data.standalone.get(id))!.transactionId, 'tx-b');
+    });
+
+    testWidgets('cancelled transactions cannot be picked', (tester) async {
+      final harness = _Harness();
+      await openStandalonePage(tester, harness);
+
+      await _tap(tester, find.text('Attach to transaction'));
+      await _tap(tester, find.byTooltip('Clear name'));
+      final cancelled = find.widgetWithText(ListTile, 'Test User C');
+
+      expect(tester.widget<ListTile>(cancelled).enabled, isFalse);
+      expect(find.textContaining('cannot receive documents'), findsOneWidget);
+      await _tap(tester, cancelled);
+      expect(find.text('Attach to Transaction'), findsOneWidget);
+    });
+
+    testWidgets('saying no in the confirmation attaches nothing', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      final id = await openStandalonePage(tester, harness);
+
+      await _tap(tester, find.text('Attach to transaction'));
+      await _tap(tester, find.widgetWithText(ListTile, 'Test User A'));
+      await _tap(tester, find.text('Keep it'));
+
+      expect(find.text('Not attached to a transaction'), findsOneWidget);
+      expect((await harness.data.standalone.get(id))!.isAttached, isFalse);
+    });
+
+    testWidgets('the picker does not change the home search', (tester) async {
+      final harness = _Harness();
+      await openStandalonePage(tester, harness);
+
+      await _tap(tester, find.text('Attach to transaction'));
+
+      expect(
+        harness.container.read(transactionSearchProvider).hasFilters,
+        isFalse,
+      );
+    });
+
+    testWidgets('an attached document shows on its transaction page', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      final id = await harness.storedStandalone(
+        'Test User A',
+        mimeType: pdfMimeType,
+        bytes: fakePdfBytes,
+      );
+      await harness.data.standalone.attach(
+        id,
+        transactionId: 'tx-a',
+        attachedBy: 'staff-uid',
+      );
+      await harness.open(tester, DocumentCategory.policeReport);
+      expect(find.text('Standalone • Attached'), findsOneWidget);
+
+      harness.container
+          .read(routerProvider)
+          .push(AppRoutes.transaction('tx-a'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 files'), findsOneWidget);
+      expect(find.text('Added separately'), findsOneWidget);
+      await _tap(tester, find.text('Added separately'));
+      expect(find.text('Standalone Document'), findsOneWidget);
+      expect(find.text('Attach to transaction'), findsNothing);
+    });
+  });
 }

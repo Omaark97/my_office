@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
 import '../../../documents/presentation/document_actions.dart';
+import '../../../documents/domain/standalone_document.dart';
 import '../../../documents/presentation/document_providers.dart';
+import '../../../documents/presentation/standalone_actions.dart';
+import '../../../documents/presentation/widgets/archive_file_row.dart';
 import '../../../documents/presentation/widgets/upload_widgets.dart';
 import '../../../price_records/domain/price_record_draft.dart';
 import '../../../price_records/presentation/widgets/price_record_card.dart';
@@ -27,6 +30,9 @@ class TransactionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionAsync = ref.watch(transactionProvider(transactionId));
     final documents = ref.watch(transactionDocumentsProvider(transactionId));
+    final attached = ref.watch(
+      attachedStandaloneDocumentsProvider(transactionId),
+    );
 
     final canEdit = transactionAsync.value?.status == TransactionStatus.pending;
 
@@ -66,6 +72,7 @@ class TransactionDetailScreen extends ConsumerWidget {
             ref,
             transaction,
             documents.value ?? const [],
+            attached.value ?? const [],
           );
         },
       ),
@@ -77,6 +84,7 @@ class TransactionDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     Transaction transaction,
     List<TransactionDocument> documents,
+    List<StandaloneDocument> attached,
   ) {
     final dateCompleted = transaction.dateCompleted;
     final uploadProgress = ref.watch(documentUploadProvider(transaction.id));
@@ -243,14 +251,15 @@ class TransactionDetailScreen extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '${documents.length} ${documents.length == 1 ? "file" : "files"}',
+                      '${documents.length + attached.length} '
+                      '${documents.length + attached.length == 1 ? "file" : "files"}',
                       style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
 
-                if (documents.isEmpty)
+                if (documents.isEmpty && attached.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
@@ -272,7 +281,22 @@ class TransactionDetailScreen extends ConsumerWidget {
                   )
                 else
                   Column(
-                    children: documents.map((doc) {
+                    children: _byUploadTime(documents, attached).map((item) {
+                      if (item is StandaloneDocument) {
+                        return ArchiveFileRow(
+                          file: item,
+                          lines: [
+                            'Uploaded ${formatDate(item.uploadedAt)} • '
+                                '${formatFileSize(item.sizeBytes)}',
+                            'Added separately',
+                          ],
+                          onTap: () => context.push(
+                            AppRoutes.standaloneDocument(item.id),
+                          ),
+                          onShare: () => shareDocument(context, ref, item),
+                        );
+                      }
+                      final doc = item as TransactionDocument;
                       return InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => openDocument(
@@ -484,4 +508,15 @@ class TransactionDetailScreen extends ConsumerWidget {
       return false;
     }
   }
+}
+
+List<Object> _byUploadTime(
+  List<TransactionDocument> documents,
+  List<StandaloneDocument> attached,
+) {
+  DateTime uploadedAt(Object item) => item is StandaloneDocument
+      ? item.uploadedAt
+      : (item as TransactionDocument).uploadedAt;
+  return [...documents, ...attached]
+    ..sort((a, b) => uploadedAt(a).compareTo(uploadedAt(b)));
 }

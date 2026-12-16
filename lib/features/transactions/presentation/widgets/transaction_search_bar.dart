@@ -15,7 +15,12 @@ import 'transaction_type_picker.dart';
 const searchTypingPause = Duration(milliseconds: 400);
 
 class TransactionSearchField extends ConsumerStatefulWidget {
-  const TransactionSearchField({super.key});
+  const TransactionSearchField({
+    super.key,
+    this.scope = TransactionListScope.home,
+  });
+
+  final TransactionListScope scope;
 
   @override
   ConsumerState<TransactionSearchField> createState() =>
@@ -31,7 +36,7 @@ class _TransactionSearchFieldState
   void initState() {
     super.initState();
     _controller = TextEditingController(
-      text: ref.read(transactionSearchProvider).clientName,
+      text: ref.read(transactionSearchFamily(widget.scope)).clientName,
     );
   }
 
@@ -46,25 +51,29 @@ class _TransactionSearchFieldState
     setState(() {});
     _typingPause?.cancel();
     _typingPause = Timer(searchTypingPause, () {
-      ref.read(transactionSearchProvider.notifier).setClientName(text);
+      ref
+          .read(transactionSearchFamily(widget.scope).notifier)
+          .setClientName(text);
     });
   }
 
   void _searchNow(String text) {
     _typingPause?.cancel();
-    ref.read(transactionSearchProvider.notifier).setClientName(text);
+    ref
+        .read(transactionSearchFamily(widget.scope).notifier)
+        .setClientName(text);
   }
 
   void _clearName() {
     _typingPause?.cancel();
     _controller.clear();
     setState(() {});
-    ref.read(transactionSearchProvider.notifier).setClientName('');
+    ref.read(transactionSearchFamily(widget.scope).notifier).setClientName('');
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(transactionSearchProvider, (previous, next) {
+    ref.listen(transactionSearchFamily(widget.scope), (previous, next) {
       if (next.clientName.isEmpty && _controller.text.isNotEmpty) {
         _typingPause?.cancel();
         _controller.clear();
@@ -101,12 +110,17 @@ class _TransactionSearchFieldState
 }
 
 class TransactionFilterBar extends ConsumerWidget {
-  const TransactionFilterBar({super.key});
+  const TransactionFilterBar({
+    super.key,
+    this.scope = TransactionListScope.home,
+  });
+
+  final TransactionListScope scope;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final search = ref.watch(transactionSearchProvider);
-    final notifier = ref.read(transactionSearchProvider.notifier);
+    final search = ref.watch(transactionSearchFamily(scope));
+    final notifier = ref.read(transactionSearchFamily(scope).notifier);
     final type = search.type;
     final status = search.status;
 
@@ -194,7 +208,7 @@ class TransactionFilterBar extends ConsumerWidget {
     );
     if (picked == null) return;
     ref
-        .read(transactionSearchProvider.notifier)
+        .read(transactionSearchFamily(scope).notifier)
         .setDays(calendarDay(picked.start), calendarDay(picked.end));
   }
 }

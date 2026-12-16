@@ -18,12 +18,24 @@ final transactionRepositoryProvider = Provider<TransactionRepository>(
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-final transactionSearchProvider =
-    NotifierProvider<TransactionSearchNotifier, TransactionSearch>(
-      TransactionSearchNotifier.new,
-    );
+enum TransactionListScope { home, attachPicker }
+
+final transactionSearchFamily =
+    NotifierProvider.family<
+      TransactionSearchNotifier,
+      TransactionSearch,
+      TransactionListScope
+    >(TransactionSearchNotifier.new);
+
+final transactionSearchProvider = transactionSearchFamily(
+  TransactionListScope.home,
+);
 
 class TransactionSearchNotifier extends Notifier<TransactionSearch> {
+  TransactionSearchNotifier(this.scope);
+
+  final TransactionListScope scope;
+
   @override
   TransactionSearch build() => const TransactionSearch();
 
@@ -58,19 +70,29 @@ class TransactionResults {
   bool get hasMore => next != null;
 }
 
-final transactionListProvider =
-    AsyncNotifierProvider<TransactionListNotifier, TransactionResults>(
-      TransactionListNotifier.new,
-    );
+final transactionListFamily =
+    AsyncNotifierProvider.family<
+      TransactionListNotifier,
+      TransactionResults,
+      TransactionListScope
+    >(TransactionListNotifier.new);
+
+final transactionListProvider = transactionListFamily(
+  TransactionListScope.home,
+);
 
 final transactionProvider = FutureProvider.family<Transaction?, String>(
   (ref, id) => ref.watch(transactionRepositoryProvider).getTransaction(id),
 );
 
 class TransactionListNotifier extends AsyncNotifier<TransactionResults> {
+  TransactionListNotifier(this.scope);
+
+  final TransactionListScope scope;
+
   @override
   Future<TransactionResults> build() async {
-    final search = ref.watch(transactionSearchProvider);
+    final search = ref.watch(transactionSearchFamily(scope));
     final page = await ref
         .watch(transactionRepositoryProvider)
         .searchTransactions(search);
@@ -94,7 +116,7 @@ class TransactionListNotifier extends AsyncNotifier<TransactionResults> {
     state = AsyncData(loading);
     try {
       final page = await _repository.searchTransactions(
-        ref.read(transactionSearchProvider),
+        ref.read(transactionSearchFamily(scope)),
         after: current.next,
       );
       if (!_stillShowing(loading)) return;
@@ -163,7 +185,7 @@ class TransactionListNotifier extends AsyncNotifier<TransactionResults> {
   void _reload(String id) {
     if (!ref.mounted) return;
     ref.invalidate(transactionProvider(id));
-    ref.invalidateSelf();
+    ref.invalidate(transactionListFamily);
   }
 }
 

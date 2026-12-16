@@ -6,6 +6,7 @@ import '../features/auth/domain/app_user.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/screens/loading_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/documents/presentation/screens/attach_transaction_screen.dart';
 import '../features/documents/presentation/screens/category_documents_screen.dart';
 import '../features/documents/presentation/screens/document_viewer_screen.dart';
 import '../features/documents/presentation/screens/standalone_document_screen.dart';
@@ -99,6 +100,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           }
           return CategoryDocumentsScreen(category: category);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.attachStandalonePattern,
+        builder: (context, state) => const AttachTransactionScreen(),
       ),
       GoRoute(
         path: AppRoutes.standaloneImagePattern,
