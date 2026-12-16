@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_office/features/documents/presentation/category_providers.dart';
+import 'package:my_office/features/documents/data/in_memory_standalone_document_repository.dart';
 import 'package:my_office/app/app.dart';
 import 'package:my_office/app/router.dart';
 import 'package:my_office/app/routes.dart';
@@ -75,6 +77,9 @@ class _Harness {
           FakeAuthRepository(signedInUser: testUser),
         ),
         transactionRepositoryProvider.overrideWithValue(repository),
+        standaloneDocumentRepositoryProvider.overrideWithValue(
+          InMemoryStandaloneDocumentRepository(),
+        ),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 15, 10, 30)),
         documentStorageProvider.overrideWithValue(storage),
         imageCompressorProvider.overrideWithValue(FakeImageCompressor()),
@@ -319,7 +324,7 @@ void main() {
     expect(File(opened).readAsBytesSync(), fakePdfBytes);
   });
 
-  testWidgets('the category gallery no longer loads web images', (
+  testWidgets('the category screen loads no images until one is opened', (
     tester,
   ) async {
     final harness = _Harness();
@@ -327,7 +332,7 @@ void main() {
 
     harness.container
         .read(routerProvider)
-        .push(AppRoutes.gallery('Vehicle Sale Deeds'));
+        .push(AppRoutes.categoryDocuments(DocumentCategory.saleDeed));
     await tester.pumpAndSettle();
 
     expect(find.text('Vehicle Sale Deeds'), findsOneWidget);

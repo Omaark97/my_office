@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,11 +6,13 @@ import '../features/auth/domain/app_user.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/screens/loading_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/documents/presentation/screens/category_documents_screen.dart';
 import '../features/documents/presentation/screens/document_viewer_screen.dart';
+import '../features/documents/presentation/screens/standalone_document_screen.dart';
+import '../features/transactions/domain/document_category.dart';
 import '../features/price_records/presentation/screens/price_record_form_screen.dart';
 import '../features/price_records/presentation/screens/price_record_list_screen.dart';
 import '../features/price_records/presentation/screens/price_record_loader_screens.dart';
-import '../features/transactions/presentation/screens/document_gallery_screen.dart';
 import '../features/transactions/presentation/screens/edit_transaction_screen.dart';
 import '../features/transactions/presentation/screens/home_screen.dart';
 import '../features/transactions/presentation/screens/transaction_detail_screen.dart';
@@ -83,10 +85,31 @@ final routerProvider = Provider<GoRouter>((ref) {
             EditPriceRecordScreen(recordId: state.pathParameters['id']!),
       ),
       GoRoute(
-        path: AppRoutes.galleryPattern,
-        builder: (context, state) => DocumentGalleryScreen(
-          title: state.uri.queryParameters['title'] ?? '',
+        path: AppRoutes.categoryDocumentsPattern,
+        builder: (context, state) {
+          final key = state.pathParameters['key'];
+          final category = DocumentCategory.values
+              .where((category) => category.key == key)
+              .firstOrNull;
+          if (category == null) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Category not found')),
+            );
+          }
+          return CategoryDocumentsScreen(category: category);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.standaloneImagePattern,
+        builder: (context, state) => StandaloneImageViewerScreen(
+          documentId: state.pathParameters['id']!,
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.standaloneDocumentPattern,
+        builder: (context, state) =>
+            StandaloneDocumentScreen(documentId: state.pathParameters['id']!),
       ),
     ],
   );

@@ -1,3 +1,5 @@
+import '../features/transactions/domain/document_category.dart';
+
 abstract final class AppRoutes {
   static const home = '/';
   static const login = '/login';
@@ -25,7 +27,13 @@ abstract final class AppRoutes {
   static const editPriceRecordPattern = '/price-records/:id/edit';
   static String editPriceRecord(String id) => '/price-records/$id/edit';
 
-  static const galleryPattern = '/gallery';
-  static String gallery(String title) =>
-      Uri(path: galleryPattern, queryParameters: {'title': title}).toString();
+  static const categoryDocumentsPattern = '/documents/category/:key';
+  static String categoryDocuments(DocumentCategory category) =>
+      '/documents/category/${category.key}';
+
+  static const standaloneDocumentPattern = '/documents/standalone/:id';
+  static String standaloneDocument(String id) => '/documents/standalone/$id';
+
+  static const standaloneImagePattern = '/documents/standalone/:id/image';
+  static String standaloneImage(String id) => '/documents/standalone/$id/image';
 }

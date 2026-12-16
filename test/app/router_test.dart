@@ -1,9 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_office/app/app.dart';
 import 'package:my_office/app/router.dart';
 import 'package:my_office/app/routes.dart';
 import 'package:my_office/features/auth/presentation/auth_providers.dart';
+import 'package:my_office/features/documents/data/in_memory_standalone_document_repository.dart';
+import 'package:my_office/features/documents/presentation/category_providers.dart';
+import 'package:my_office/features/transactions/domain/document_category.dart';
 import 'package:my_office/features/transactions/data/in_memory_transaction_repository.dart';
 import 'package:my_office/features/transactions/presentation/transaction_providers.dart';
 
@@ -20,6 +24,9 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
       authRepositoryProvider.overrideWithValue(
         FakeAuthRepository(signedInUser: testUser),
       ),
+      standaloneDocumentRepositoryProvider.overrideWithValue(
+        InMemoryStandaloneDocumentRepository(),
+      ),
     ],
   );
   await tester.pumpWidget(
@@ -30,13 +37,10 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
 }
 
 void main() {
-  test('gallery paths keep a "/" in the title intact', () {
-    final path = AppRoutes.gallery('Special/General Power of Attorney');
-
-    expect(Uri.parse(path).path, '/gallery');
+  test('category paths use the fixed category key', () {
     expect(
-      Uri.parse(path).queryParameters['title'],
-      'Special/General Power of Attorney',
+      AppRoutes.categoryDocuments(DocumentCategory.powerOfAttorney),
+      '/documents/category/powerOfAttorney',
     );
   });
 
@@ -67,16 +71,49 @@ void main() {
     expect(find.text('Quick Access'), findsNothing);
   });
 
-  testWidgets('opens a gallery whose title contains "/"', (tester) async {
+  testWidgets('opens a category whose label contains "/"', (tester) async {
     final container = await _pumpApp(tester);
 
     container
         .read(routerProvider)
-        .push(AppRoutes.gallery('Special/General Power of Attorney'));
+        .push(AppRoutes.categoryDocuments(DocumentCategory.powerOfAttorney));
     await tester.pumpAndSettle();
 
     expect(find.text('Special/General Power of Attorney'), findsOneWidget);
     expect(find.text('Quick Access'), findsNothing);
+  });
+
+  testWidgets('an unknown category key shows a message', (tester) async {
+    final container = await _pumpApp(tester);
+
+    container.read(routerProvider).push('/documents/category/spaceship');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Category not found'), findsOneWidget);
+  });
+
+  testWidgets('every Quick Access card opens its own category', (tester) async {
+    final container = await _pumpApp(tester);
+
+    for (final category in DocumentCategory.values) {
+      final card = find.text(category.label).first;
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.widgetWithText(AppBar, category.label),
+        findsOneWidget,
+        reason: category.label,
+      );
+      expect(find.text('Scan / Add'), findsOneWidget);
+      container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a transaction path opens that transaction', (tester) async {

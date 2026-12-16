@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
 import '../../../auth/presentation/auth_providers.dart';
+import '../../domain/document_category.dart';
 import '../transaction_status_style.dart';
 import '../load_error_message.dart';
 import '../transaction_icons.dart';
@@ -63,7 +64,9 @@ class HomeScreen extends ConsumerWidget {
                   GestureDetector(
                     onTap: () {
                       context.push(
-                        AppRoutes.gallery("Identification Documents"),
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.identification,
+                        ),
                       );
                     },
                     child: Card(
@@ -94,7 +97,9 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   GestureDetector(
                     onTap: () {
-                      context.push(AppRoutes.gallery("Vehicle Sale Deeds"));
+                      context.push(
+                        AppRoutes.categoryDocuments(DocumentCategory.saleDeed),
+                      );
                     },
                     child: Card(
                       shape: RoundedRectangleBorder(
@@ -128,7 +133,11 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   GestureDetector(
                     onTap: () {
-                      context.push(AppRoutes.gallery("Sale Power of Attorney"));
+                      context.push(
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.salePowerOfAttorney,
+                        ),
+                      );
                     },
                     child: Card(
                       shape: RoundedRectangleBorder(
@@ -159,7 +168,9 @@ class HomeScreen extends ConsumerWidget {
                   GestureDetector(
                     onTap: () {
                       context.push(
-                        AppRoutes.gallery("Special/General Power of Attorney"),
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.powerOfAttorney,
+                        ),
                       );
                     },
                     child: Card(
@@ -192,7 +203,11 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   GestureDetector(
                     onTap: () {
-                      context.push(AppRoutes.gallery("Police Reports"));
+                      context.push(
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.policeReport,
+                        ),
+                      );
                     },
                     child: Card(
                       shape: RoundedRectangleBorder(
@@ -227,7 +242,9 @@ class HomeScreen extends ConsumerWidget {
                   GestureDetector(
                     onTap: () {
                       context.push(
-                        AppRoutes.gallery("Inheritance Certificates"),
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.inheritanceCertificate,
+                        ),
                       );
                     },
                     child: Card(
@@ -264,7 +281,11 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   GestureDetector(
                     onTap: () {
-                      context.push(AppRoutes.gallery("Lien Release"));
+                      context.push(
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.lienRelease,
+                        ),
+                      );
                     },
                     child: Card(
                       shape: RoundedRectangleBorder(
@@ -297,7 +318,9 @@ class HomeScreen extends ConsumerWidget {
                   GestureDetector(
                     onTap: () {
                       context.push(
-                        AppRoutes.gallery("Vehicle Scrap Certificate"),
+                        AppRoutes.categoryDocuments(
+                          DocumentCategory.scrapCertificate,
+                        ),
                       );
                     },
                     child: Card(
@@ -337,7 +360,9 @@ class HomeScreen extends ConsumerWidget {
 
                   GestureDetector(
                     onTap: () {
-                      context.push(AppRoutes.gallery("Other"));
+                      context.push(
+                        AppRoutes.categoryDocuments(DocumentCategory.other),
+                      );
                     },
 
                     child: Card(

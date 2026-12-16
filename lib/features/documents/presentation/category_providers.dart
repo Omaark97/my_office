@@ -6,10 +6,16 @@ import '../data/category_feed.dart';
 import '../data/firestore_standalone_document_repository.dart';
 import '../data/standalone_document_repository.dart';
 import '../domain/category_document.dart';
+import '../domain/standalone_document.dart';
 
 final standaloneDocumentRepositoryProvider =
     Provider<StandaloneDocumentRepository>(
       (ref) => FirestoreStandaloneDocumentRepository(),
+    );
+
+final standaloneDocumentProvider = FutureProvider.autoDispose
+    .family<StandaloneDocument?, String>(
+      (ref, id) => ref.watch(standaloneDocumentRepositoryProvider).get(id),
     );
 
 class CategoryResults {

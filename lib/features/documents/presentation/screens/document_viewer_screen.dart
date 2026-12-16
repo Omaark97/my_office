@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../transactions/domain/archive_file.dart';
 import '../../../transactions/presentation/transaction_providers.dart';
+import '../category_providers.dart';
 import '../document_actions.dart';
 import '../document_error_message.dart';
 import '../document_providers.dart';
@@ -19,15 +21,47 @@ class DocumentViewerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final documents = ref.watch(transactionDocumentsProvider(transactionId));
-    final document = documents.value
-        ?.where((d) => d.id == documentId)
-        .firstOrNull;
+    return ArchiveImageViewer(
+      document: documents.value?.where((d) => d.id == documentId).firstOrNull,
+      isLoading: documents.isLoading,
+    );
+  }
+}
+
+class StandaloneImageViewerScreen extends ConsumerWidget {
+  const StandaloneImageViewerScreen({super.key, required this.documentId});
+
+  final String documentId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final document = ref.watch(standaloneDocumentProvider(documentId));
+    return ArchiveImageViewer(
+      document: document.value,
+      isLoading: document.isLoading,
+    );
+  }
+}
+
+class ArchiveImageViewer extends ConsumerWidget {
+  const ArchiveImageViewer({
+    super.key,
+    required this.document,
+    required this.isLoading,
+  });
+
+  final ArchiveFile? document;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final document = this.document;
     final bytes = document == null
         ? null
         : ref.watch(documentBytesProvider(document.storagePath));
 
     Widget body;
-    if (documents.isLoading && document == null) {
+    if (isLoading && document == null) {
       body = const CircularProgressIndicator(color: Colors.white);
     } else if (document == null) {
       body = const _Message('Document not found');

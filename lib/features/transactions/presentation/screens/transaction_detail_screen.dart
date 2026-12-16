@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes.dart';
 import '../../../documents/presentation/document_actions.dart';
 import '../../../documents/presentation/document_providers.dart';
+import '../../../documents/presentation/widgets/upload_widgets.dart';
 import '../../../price_records/domain/price_record_draft.dart';
 import '../../../price_records/presentation/widgets/price_record_card.dart';
 
@@ -344,50 +345,11 @@ class TransactionDetailScreen extends ConsumerWidget {
                 if (transaction.status != TransactionStatus.cancelled) ...[
                   const SizedBox(height: 8),
                   if (uploadProgress != null)
-                    _UploadProgressBox(progress: uploadProgress)
+                    UploadProgressBox(progress: uploadProgress)
                   else
-                    GestureDetector(
+                    UploadZone(
+                      title: 'Add Supporting Documents',
                       onTap: () => addDocumentsTo(context, ref, transaction.id),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 24,
-                          horizontal: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.grey.shade300,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.file_upload_outlined,
-                              size: 28,
-                              color: Colors.grey.shade600,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Add Supporting Documents',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'PDF, JPG, or PNG up to 10MB',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                 ],
               ],
@@ -521,45 +483,5 @@ class TransactionDetailScreen extends ConsumerWidget {
       );
       return false;
     }
-  }
-}
-
-class _UploadProgressBox extends StatelessWidget {
-  const _UploadProgressBox({required this.progress});
-
-  final UploadProgress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.teal.shade100, width: 1.5),
-      ),
-      child: Column(
-        children: [
-          Text(
-            'Uploading ${progress.current} of ${progress.total}…',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade700,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress.fraction,
-              minHeight: 6,
-              color: Colors.teal,
-              backgroundColor: Colors.teal.shade50,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
