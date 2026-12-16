@@ -25,3 +25,10 @@ String transactionDocumentPath({
 }) {
   return 'transactions/$transactionId/documents/$documentId.$extension';
 }
+
+String standaloneDocumentPath({
+  required String documentId,
+  required String extension,
+}) {
+  return 'standaloneDocuments/$documentId.$extension';
+}
