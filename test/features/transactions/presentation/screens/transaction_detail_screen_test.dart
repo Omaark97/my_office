@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_office/features/documents/presentation/category_providers.dart';
+import 'package:my_office/features/documents/data/in_memory_standalone_document_repository.dart';
 import 'package:my_office/features/transactions/data/in_memory_transaction_repository.dart';
 import 'package:my_office/features/transactions/data/transaction_repository.dart';
 import 'package:my_office/features/transactions/domain/transaction.dart';
@@ -20,6 +22,9 @@ Future<void> _pumpDetail(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        standaloneDocumentRepositoryProvider.overrideWithValue(
+          InMemoryStandaloneDocumentRepository(),
+        ),
         transactionRepositoryProvider.overrideWithValue(
           repository ?? InMemoryTransactionRepository(),
         ),

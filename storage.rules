@@ -43,5 +43,14 @@ service firebase.storage {
         && acceptsNewDocuments(transactionId);
       allow update, delete: if false;
     }
+
+    match /standaloneDocuments/{fileName} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && resource == null
+        && hasAllowedSize()
+        && hasMatchingNameAndType(fileName);
+      allow update, delete: if false;
+    }
   }
 }

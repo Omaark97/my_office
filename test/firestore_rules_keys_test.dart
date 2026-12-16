@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_office/features/documents/domain/standalone_document.dart';
 import 'package:my_office/features/price_records/domain/price_record_choices.dart';
 import 'package:my_office/features/price_records/domain/price_record_draft.dart';
 import 'package:my_office/features/transactions/domain/client_name_words.dart';
@@ -76,5 +77,21 @@ void main() {
 
     expect(limit, isNotNull);
     expect(int.parse(limit![1]!), maxClientNameWords);
+  });
+
+  test('the rules use the same standalone document limits as the app', () {
+    int limitIn(String functionName) {
+      final match = RegExp(
+        'function $functionName\\(\\) \\{\\s*return (\\d+);',
+      ).firstMatch(rules);
+      expect(match, isNotNull, reason: functionName);
+      return int.parse(match![1]!);
+    }
+
+    expect(
+      limitIn('maxStandaloneClientNameLength'),
+      maxStandaloneClientNameLength,
+    );
+    expect(limitIn('maxStandaloneNoteLength'), maxStandaloneNoteLength);
   });
 }

@@ -50,6 +50,10 @@ function path(transactionId, fileName) {
   return `transactions/${transactionId}/documents/${fileName}`;
 }
 
+function standalonePath(fileName) {
+  return `standaloneDocuments/${fileName}`;
+}
+
 function staffStorage() {
   return testEnv.authenticatedContext(STAFF_UID).storage();
 }
@@ -104,6 +108,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'transactions', 'completed-tx'), transaction('completed'));
     await setDoc(doc(db, 'transactions', 'cancelled-tx'), transaction('cancelled'));
     await upload(context.storage(), path('pending-tx', `${EXISTING_ID}.jpg`));
+    await upload(context.storage(), standalonePath(`${EXISTING_ID}.jpg`));
   });
 });
 
@@ -248,5 +253,69 @@ describe('existing files are permanent', () => {
 
   it('staff cannot delete a file', async () => {
     await assertFails(deleteObject(existing()));
+  });
+});
+
+describe('standalone document files', () => {
+  const existing = (storage) => ref(storage, standalonePath(`${EXISTING_ID}.jpg`));
+
+  it('signed out and non-staff cannot read or upload', async () => {
+    await assertFails(getBytes(existing(signedOutStorage())));
+    await assertFails(getBytes(existing(notStaffStorage())));
+    await assertFails(upload(signedOutStorage(), standalonePath(`${DOCUMENT_ID}.jpg`)));
+    await assertFails(upload(notStaffStorage(), standalonePath(`${DOCUMENT_ID}.jpg`)));
+  });
+
+  it('staff can read one and upload a JPEG, PNG or PDF', async () => {
+    await assertSucceeds(getBytes(existing(staffStorage())));
+    await assertSucceeds(upload(staffStorage(), standalonePath(`${DOCUMENT_ID}.jpg`)));
+    await assertSucceeds(
+      upload(staffStorage(), standalonePath('PngDocument000000001.png'), {
+        contentType: 'image/png',
+      }),
+    );
+    await assertSucceeds(
+      upload(staffStorage(), standalonePath('PdfDocument000000001.pdf'), {
+        contentType: 'application/pdf',
+      }),
+    );
+  });
+
+  it('accepts exactly 10 MB, refuses more and refuses empty files', async () => {
+    await assertSucceeds(
+      upload(staffStorage(), standalonePath(`${DOCUMENT_ID}.jpg`), { size: TEN_MB }),
+    );
+    await assertFails(
+      upload(staffStorage(), standalonePath('TooLarge000000000001.jpg'), { size: TEN_MB + 1 }),
+    );
+    await assertFails(
+      upload(staffStorage(), standalonePath('EmptyFile00000000001.jpg'), { size: 0 }),
+    );
+  });
+
+  it('refuses other types and a type that does not match the name', async () => {
+    await assertFails(
+      upload(staffStorage(), standalonePath('GifDocument000000001.gif'), {
+        contentType: 'image/gif',
+      }),
+    );
+    await assertFails(
+      upload(staffStorage(), standalonePath(`${DOCUMENT_ID}.jpg`), {
+        contentType: 'application/pdf',
+      }),
+    );
+  });
+
+  it('refuses names that are not a document id, and subfolders', async () => {
+    await assertFails(upload(staffStorage(), standalonePath('photo.jpg')));
+    await assertFails(upload(staffStorage(), standalonePath(`extra/${DOCUMENT_ID}.jpg`)));
+  });
+
+  it('existing files cannot be overwritten, changed or deleted', async () => {
+    await assertFails(
+      uploadBytes(existing(staffStorage()), bytesOfSize(500), { contentType: 'image/jpeg' }),
+    );
+    await assertFails(updateMetadata(existing(staffStorage()), { contentType: 'image/png' }));
+    await assertFails(deleteObject(existing(staffStorage())));
   });
 });

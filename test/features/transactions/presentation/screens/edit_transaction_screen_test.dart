@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_office/features/documents/presentation/category_providers.dart';
+import 'package:my_office/features/documents/data/in_memory_standalone_document_repository.dart';
 import 'package:my_office/app/app.dart';
 import 'package:my_office/app/router.dart';
 import 'package:my_office/app/routes.dart';
@@ -24,6 +26,9 @@ Future<ProviderContainer> _pumpApp(
     overrides: [
       authRepositoryProvider.overrideWithValue(
         FakeAuthRepository(signedInUser: testUser),
+      ),
+      standaloneDocumentRepositoryProvider.overrideWithValue(
+        InMemoryStandaloneDocumentRepository(),
       ),
       transactionRepositoryProvider.overrideWithValue(repository),
       clockProvider.overrideWithValue(() => _fixedNow),

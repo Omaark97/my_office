@@ -1,7 +1,8 @@
+import 'archive_file.dart';
 import 'document_category.dart';
 import 'map_reading.dart';
 
-class TransactionDocument {
+class TransactionDocument extends ArchiveFile {
   TransactionDocument({
     required this.id,
     required this.name,
@@ -13,10 +14,13 @@ class TransactionDocument {
     required this.storagePath,
   }) : uploadedAt = uploadedAt.toUtc();
 
+  @override
   final String id;
 
+  @override
   final String name;
 
+  @override
   final String mimeType;
   final int sizeBytes;
   final DocumentCategory category;
@@ -25,9 +29,8 @@ class TransactionDocument {
 
   final String uploadedBy;
 
+  @override
   final String storagePath;
-
-  bool get isPdf => mimeType == 'application/pdf';
 
   Map<String, dynamic> toMap() {
     return {

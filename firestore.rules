@@ -180,6 +180,96 @@ service cloud.firestore {
         );
     }
 
+    function standaloneFields() {
+      return [
+        'name',
+        'mimeType',
+        'sizeBytes',
+        'storagePath',
+        'category',
+        'clientName',
+        'clientNameLower',
+        'clientNameWords',
+        'note',
+        'uploadedAt',
+        'uploadedBy',
+        'transactionId',
+        'attachedAt',
+        'attachedBy',
+        'correctedAt',
+        'correctedBy'
+      ];
+    }
+
+    function maxStandaloneClientNameLength() {
+      return 100;
+    }
+
+    function maxStandaloneNoteLength() {
+      return 200;
+    }
+
+    function fileExtensionFor(mimeType) {
+      return {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'application/pdf': 'pdf'
+      }[mimeType];
+    }
+
+    function hasValidStandaloneDetails(data) {
+      return isNonEmptyString(data.clientName)
+        && data.clientName.size() <= maxStandaloneClientNameLength()
+        && isNonEmptyString(data.clientNameLower)
+        && isValidClientNameWords(data.clientNameWords)
+        && (data.note == null
+          || (data.note is string && data.note.size() <= maxStandaloneNoteLength()))
+        && data.category in documentCategories();
+    }
+
+    function isValidNewStandalone(documentId, data) {
+      return hasExactly(data, standaloneFields())
+        && isNonEmptyString(data.name)
+        && data.mimeType in allowedMimeTypes()
+        && data.sizeBytes is int
+        && data.sizeBytes > 0
+        && data.sizeBytes <= maxDocumentBytes()
+        && data.storagePath == 'standaloneDocuments/' + documentId + '.' + fileExtensionFor(data.mimeType)
+        && hasValidStandaloneDetails(data)
+        && data.uploadedAt == request.time
+        && data.uploadedBy == request.auth.uid
+        && data.transactionId == null
+        && data.attachedAt == null
+        && data.attachedBy == null
+        && data.correctedAt == null
+        && data.correctedBy == null;
+    }
+
+    function isStandaloneCorrection() {
+      return changedFields().hasOnly([
+          'clientName',
+          'clientNameLower',
+          'clientNameWords',
+          'note',
+          'category',
+          'correctedAt',
+          'correctedBy'
+        ])
+        && hasValidStandaloneDetails(request.resource.data)
+        && request.resource.data.correctedAt == request.time
+        && request.resource.data.correctedBy == request.auth.uid;
+    }
+
+    function isStandaloneAttach() {
+      return resource.data.transactionId == null
+        && changedFields().hasOnly(['transactionId', 'attachedAt', 'attachedBy'])
+        && request.resource.data.transactionId is string
+        && request.resource.data.transactionId.matches('[A-Za-z0-9_-]{1,64}')
+        && acceptsNewDocuments(request.resource.data.transactionId)
+        && request.resource.data.attachedAt == request.time
+        && request.resource.data.attachedBy == request.auth.uid;
+    }
+
     function carMakes() {
       return [
         'alfaRomeo',
@@ -405,6 +495,19 @@ service cloud.firestore {
           && isValidNewDocument(transactionId, documentId, request.resource.data);
         allow update, delete: if false;
       }
+    }
+
+    match /{path=**}/documents/{documentId} {
+      allow read: if isStaff();
+    }
+
+    match /standaloneDocuments/{documentId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && isValidNewStandalone(documentId, request.resource.data);
+      allow update: if isStaff()
+        && (isStandaloneCorrection() || isStandaloneAttach());
+      allow delete: if false;
     }
 
     match /priceRecords/{recordId} {

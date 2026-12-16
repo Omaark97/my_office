@@ -14,18 +14,12 @@ class FirebaseDocumentStorage implements DocumentStorage {
 
   @override
   Future<StoredFile> upload({
-    required String transactionId,
-    required String documentId,
+    required String storagePath,
     required Uint8List bytes,
     required String contentType,
-    required String extension,
     void Function(double fractionSent)? onProgress,
   }) async {
-    final path = documentStoragePath(
-      transactionId: transactionId,
-      documentId: documentId,
-      extension: extension,
-    );
+    final path = storagePath;
     try {
       final task = _storage
           .ref(path)
