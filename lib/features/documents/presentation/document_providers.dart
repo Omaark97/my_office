@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import '../../transactions/domain/archive_file.dart';
 import '../../transactions/presentation/transaction_providers.dart';
 import '../data/document_opener.dart';
 import '../data/document_picker.dart';
+import '../data/document_preparer.dart';
 import '../data/document_sharer.dart';
 import '../data/firebase_document_storage.dart';
 import '../data/image_compressor.dart';
@@ -41,6 +41,10 @@ final documentOpenerProvider = Provider<DocumentOpener>(
 
 final documentSharerProvider = Provider<DocumentSharer>(
   (ref) => SystemDocumentSharer(),
+);
+
+final documentPreparerProvider = Provider<DocumentPreparer>(
+  (ref) => DocumentPreparer(ref.watch(imageCompressorProvider)),
 );
 
 final documentBytesProvider = FutureProvider.autoDispose
@@ -90,15 +94,9 @@ class DocumentUploadNotifier extends Notifier<UploadProgress?> {
     final total = files.length;
     state = UploadProgress(current: 1, total: total, fraction: 0);
     try {
-      final prepared = [
-        for (var index = 0; index < total; index++)
-          await _prepare(
-            files[index],
-            category,
-            pickedAt,
-            pageNumber: total > 1 ? index + 1 : null,
-          ),
-      ];
+      final prepared = await ref
+          .read(documentPreparerProvider)
+          .prepareAll(files, category, pickedAt);
       final repository = ref.read(transactionRepositoryProvider);
       final storage = ref.read(documentStorageProvider);
       for (var index = 0; index < total; index++) {
@@ -142,67 +140,6 @@ class DocumentUploadNotifier extends Notifier<UploadProgress?> {
       }
     }
   }
-
-  Future<_PreparedDocument> _prepare(
-    PickedDocumentFile file,
-    DocumentCategory category,
-    DateTime pickedAt, {
-    int? pageNumber,
-  }) async {
-    switch (file.kind) {
-      case PickedFileKind.unsupported:
-        throw UnsupportedDocumentException(file.name);
-      case PickedFileKind.pdf:
-        final bytes = await File(file.path).readAsBytes();
-        if (!looksLikePdf(bytes)) {
-          throw UnsupportedDocumentException(file.name);
-        }
-        return _checked(
-          _PreparedDocument(
-            name: pdfDocumentName(file.name),
-            mimeType: pdfMimeType,
-            extension: 'pdf',
-            bytes: bytes,
-          ),
-        );
-      case PickedFileKind.image:
-        final bytes = await ref
-            .read(imageCompressorProvider)
-            .toArchiveJpeg(file.path);
-        if (!looksLikeJpeg(bytes)) {
-          throw NotAJpegException(file.name);
-        }
-        return _checked(
-          _PreparedDocument(
-            name: photoDocumentName(category, pickedAt, pageNumber: pageNumber),
-            mimeType: jpegMimeType,
-            extension: 'jpg',
-            bytes: bytes,
-          ),
-        );
-    }
-  }
-
-  _PreparedDocument _checked(_PreparedDocument document) {
-    if (document.bytes.length > maxDocumentBytes) {
-      throw DocumentTooLargeException(document.name, document.bytes.length);
-    }
-    return document;
-  }
-}
-
-class _PreparedDocument {
-  const _PreparedDocument({
-    required this.name,
-    required this.mimeType,
-    required this.extension,
-    required this.bytes,
-  });
-
-  final String name;
-  final String mimeType;
-  final String extension;
-  final Uint8List bytes;
 }
 
 final documentOpenControllerProvider = Provider<DocumentOpenController>(
