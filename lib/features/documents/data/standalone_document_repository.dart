@@ -1,3 +1,4 @@
+import '../../transactions/domain/archive_file.dart';
 import '../../transactions/domain/document_category.dart';
 import '../domain/standalone_document.dart';
 

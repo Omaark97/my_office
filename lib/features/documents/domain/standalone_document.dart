@@ -142,13 +142,6 @@ String? validateStandaloneNote(String? value) {
   return null;
 }
 
-class DocumentCursor {
-  const DocumentCursor({required this.uploadedAt, required this.path});
-
-  final DateTime uploadedAt;
-  final String path;
-}
-
 class StandaloneDocumentPage {
   const StandaloneDocumentPage({required this.documents, this.next});
 

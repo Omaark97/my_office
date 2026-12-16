@@ -1,6 +1,9 @@
+import '../domain/archive_file.dart';
+import '../domain/document_category.dart';
 import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
+import '../domain/transaction_document_page.dart';
 import '../domain/transaction_draft.dart';
 import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
@@ -16,6 +19,12 @@ abstract class TransactionRepository {
   Future<Transaction?> getTransaction(String id);
 
   Future<List<TransactionDocument>> getDocuments(String transactionId);
+
+  Future<TransactionDocumentPage> documentsInCategory(
+    DocumentCategory category, {
+    required int limit,
+    DocumentCursor? after,
+  });
 
   String newDocumentId(String transactionId);
 

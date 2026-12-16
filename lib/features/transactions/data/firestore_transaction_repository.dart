@@ -3,7 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
+import '../domain/transaction_document_page.dart';
+import '../domain/archive_file.dart';
 import '../domain/client_name_words.dart';
+import '../domain/document_category.dart';
 import '../domain/transaction_draft.dart';
 import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
@@ -97,6 +100,44 @@ class FirestoreTransactionRepository implements TransactionRepository {
         for (final doc in snapshot.docs)
           documentFromFirestore(doc.id, doc.data()),
       ];
+    });
+  }
+
+  @override
+  Future<TransactionDocumentPage> documentsInCategory(
+    DocumentCategory category, {
+    required int limit,
+    DocumentCursor? after,
+  }) {
+    return _guard(() async {
+      var query = _firestore
+          .collectionGroup('documents')
+          .where('category', isEqualTo: category.key)
+          .orderBy('uploadedAt', descending: true);
+      if (after != null) {
+        query = query.startAfterDocument(
+          await _firestore.doc(after.path).get(),
+        );
+      }
+      final snapshot = await query
+          .limit(limit + 1)
+          .get(_withEstimatedServerTimes);
+      final entries = [
+        for (final doc in snapshot.docs.take(limit))
+          TransactionDocumentEntry(
+            transactionId: doc.reference.parent.parent!.id,
+            document: documentFromFirestore(doc.id, doc.data()),
+          ),
+      ];
+      return TransactionDocumentPage(
+        entries: entries,
+        next: snapshot.docs.length > limit
+            ? DocumentCursor(
+                uploadedAt: entries.last.document.uploadedAt,
+                path: entries.last.path,
+              )
+            : null,
+      );
     });
   }
 

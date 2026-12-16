@@ -1,7 +1,9 @@
+import '../domain/archive_file.dart';
 import '../domain/document_category.dart';
 import '../domain/new_document.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_document.dart';
+import '../domain/transaction_document_page.dart';
 import '../domain/transaction_draft.dart';
 import '../domain/transaction_search.dart';
 import '../domain/transaction_status.dart';
@@ -60,6 +62,45 @@ class InMemoryTransactionRepository implements TransactionRepository {
   @override
   Future<List<TransactionDocument>> getDocuments(String transactionId) async {
     return List.unmodifiable(_documents[transactionId] ?? const []);
+  }
+
+  @override
+  Future<TransactionDocumentPage> documentsInCategory(
+    DocumentCategory category, {
+    required int limit,
+    DocumentCursor? after,
+  }) async {
+    final matching = [
+      for (final entry in _documents.entries)
+        for (final document in entry.value)
+          if (document.category == category)
+            TransactionDocumentEntry(
+              transactionId: entry.key,
+              document: document,
+            ),
+    ]..sort(_newestUploadedFirst);
+    final start = after == null
+        ? 0
+        : matching.indexWhere((entry) => entry.path == after.path) + 1;
+    final remaining = matching.sublist(start);
+    final page = remaining.take(limit).toList();
+    return TransactionDocumentPage(
+      entries: page,
+      next: remaining.length > limit
+          ? DocumentCursor(
+              uploadedAt: page.last.document.uploadedAt,
+              path: page.last.path,
+            )
+          : null,
+    );
+  }
+
+  static int _newestUploadedFirst(
+    TransactionDocumentEntry a,
+    TransactionDocumentEntry b,
+  ) {
+    final byDate = b.document.uploadedAt.compareTo(a.document.uploadedAt);
+    return byDate != 0 ? byDate : b.path.compareTo(a.path);
   }
 
   @override

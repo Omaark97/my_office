@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../transactions/domain/archive_file.dart';
 import '../../transactions/data/firestore_transaction_mapping.dart';
 import '../../transactions/domain/document_category.dart';
 import '../domain/standalone_document.dart';
