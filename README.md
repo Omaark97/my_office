@@ -224,6 +224,80 @@ Transactions saved before search existed have no `clientNameWords`, so they don'
 
 The script is safe to run again; it skips transactions that already have the right words. `client_name_words.mjs` is a copy of the app's Dart function, and both are tested against the same cases in `client_name_words_cases.json`.
 
+### Backups
+
+The archive is the office's legal record, so there are two kinds of backup:
+
+| | Daily Firestore backups | Monthly drive backup |
+|---|---|---|
+| What | Firestore data (transactions, documents list, standalone documents, price records, staff) | Firestore data **and every Storage file** (scans, photos, PDFs) |
+| Where | Google Cloud, same project and region | Your encrypted external drive |
+| Kept | 14 weeks | As long as you keep the drive |
+| Protects against | Mistakes and corrupted data | Losing the Firebase project or the cloud copy |
+
+Everything stays in the cloud. The drive is a second copy, never the only one.
+
+#### One-time: Google Cloud CLI
+
+The CLI signs the backup script in with your own Google account, so no key file is ever created.
+
+```bash
+brew install --cask gcloud-cli
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+gcloud auth application-default login
+gcloud auth application-default set-quota-project YOUR_PROJECT_ID
+```
+
+`gcloud auth login` lets you run `gcloud` commands; `gcloud auth application-default login` lets the backup script read Firestore and Storage as you. Both open the browser once. To update the CLI later, use `gcloud components update`.
+
+#### One-time: daily Firestore backups
+
+```bash
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14w
+gcloud firestore backups schedules list --database='(default)'
+```
+
+The same can be done in the Google Cloud console: **Firestore → (default) → Disaster recovery → Create backup schedule**, Daily, retention 14 weeks. The time of day can't be chosen. Backups are billed for the storage they use (small, since Firestore holds text only). A backup is restored into a **new** database (`gcloud firestore databases restore`), never over the current one. Daily backups do **not** include Storage files: only the drive backup copies those.
+
+#### One-time: the encrypted drive
+
+In **Disk Utility**, erase the external drive as **APFS (Encrypted)** and choose a strong password. Erasing deletes everything on the drive. Then create the backup folder:
+
+```bash
+mkdir "/Volumes/YOUR_DRIVE/my_office_backup"
+```
+
+#### Every month: drive backup
+
+1. Plug in the drive and unlock it.
+2. From the project folder, the first time only: `(cd tool/backup && npm ci)`.
+3. Dry run. It shows what will be copied and writes nothing:
+
+   ```bash
+   cd tool/backup
+   npm run backup -- --project YOUR_PROJECT_ID --dest "/Volumes/YOUR_DRIVE/my_office_backup" --dry-run
+   ```
+
+4. Run it, then check that the last line says `Finished without errors.`:
+
+   ```bash
+   npm run backup -- --project YOUR_PROJECT_ID --dest "/Volumes/YOUR_DRIVE/my_office_backup"
+   ```
+
+5. Eject the drive.
+
+The script refuses to write anywhere except an encrypted APFS drive under `/Volumes/`. It only reads from Firebase. If it reports errors, run it again: files already copied are skipped. If Google asks you to sign in again, repeat `gcloud auth application-default login`.
+
+What the folder holds:
+
+- `firestore/2026-12-16/`: a full snapshot of Firestore, one JSON file per collection (`transactionDocuments.json` holds every transaction's documents list). Dates are saved as `{"__type": "timestamp", "value": "…"}`. Each month adds a new dated folder.
+- `files/`: every Storage file at its Storage path, as plain JPG, PNG or PDF. Only new or changed files are downloaded, and each one is checked against the cloud checksum. Files are never deleted here; a file missing from the cloud is kept and reported.
+- `files-manifest.json`: the size and checksum of every copied file.
+- `logs/`: the summary of each run.
+
+The first run downloads every file once; later runs only download what's new. Firestore is read in full each month, one read per document.
+
 ### Run
 
 ```bash
