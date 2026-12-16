@@ -33,6 +33,7 @@ My family runs a notary services office that handles dozens of vehicle ownership
 - Home screen with horizontal scrollable Quick Access cards (Identification Documents, Vehicle Sale Deeds, Sale Power of Attorney, Special Power of Attorney)
 - Searchable transaction list with status indicators (completed / pending)
 - Search by client name (any word, Arabic or English), type, status and date received
+- Quick Access category screens with standalone documents that can be attached to a transaction
 - Clean Material Design UI built with custom widgets
 
 ### 🛠️ Coming next
@@ -160,6 +161,20 @@ Budget alerts only send notifications. They do **not** stop charges.
 Uploaded photos are converted to JPEG at archive quality (longest side 3,500 px, quality 90) so they print well. Every file is limited to 10 MB. Files can be added but never changed or deleted.
 
 **Share / Print** sends a document through the iOS share sheet for Print (AirPrint), AirDrop or Save to Files. Images are shared as a one-page A4 PDF with the original image inside, so they never offer Save to Photos or iCloud Shared Albums; Save to Photos, Copy and Assign to Contact are also hidden. The temporary copy made for sharing is deleted when the share sheet closes.
+
+### Category screens and standalone documents
+
+Each Quick Access card opens a screen listing every document of that category, newest first, 50 at a time. It shows documents added to transactions and **standalone documents** together, with the client name and date. Files are only downloaded when one is opened.
+
+- **Scan / Add** on a category screen adds standalone documents: scan, photo, photos or PDF, then the client name (required) and an optional note. Each page becomes its own document. They are stored in `standaloneDocuments` in Firestore and in the `standaloneDocuments/` folder in Storage, with the same file rules as transaction documents (JPEG/PNG/PDF, 10 MB, archive quality).
+- Standalone documents are never deleted. Only the client name, note and category can be corrected (who and when is recorded); the file and its attachment never change.
+- **Attach to transaction** links a standalone document once to a pending or completed transaction. It then also appears on that transaction's page, marked "Added separately".
+
+The category screens need the indexes in `firestore.indexes.json` and the updated rules. After merging, deploy Firestore and Storage together:
+
+```bash
+rules_test/node_modules/.bin/firebase deploy --only firestore,storage --project YOUR_PROJECT_ID
+```
 
 ### Price records
 
