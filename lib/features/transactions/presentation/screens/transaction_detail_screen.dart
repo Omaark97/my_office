@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/connection_notice.dart';
 import '../../../documents/presentation/document_actions.dart';
 import '../../../documents/domain/standalone_document.dart';
 import '../../../documents/presentation/document_providers.dart';
@@ -491,7 +492,7 @@ class TransactionDetailScreen extends ConsumerWidget {
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await change();
+      await withConnectionNotice(messenger, change);
       messenger.showSnackBar(SnackBar(content: Text(doneMessage)));
       return true;
     } catch (error) {

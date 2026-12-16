@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/connection_notice.dart';
 import '../../../transactions/domain/transaction.dart';
 import '../../../transactions/presentation/formatters.dart';
 import '../../../transactions/presentation/load_error_message.dart';
@@ -242,7 +243,11 @@ Future<void> _editDetails(
   if (details == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await ref.read(standaloneActionsProvider).correct(document.id, details);
+    final actions = ref.read(standaloneActionsProvider);
+    await withConnectionNotice(
+      messenger,
+      () => actions.correct(document.id, details),
+    );
     messenger.showSnackBar(const SnackBar(content: Text('Details saved')));
   } catch (error) {
     messenger.showSnackBar(
@@ -285,9 +290,11 @@ Future<void> _attach(
   if (!confirmed || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await ref
-        .read(standaloneActionsProvider)
-        .attach(document.id, transaction.id);
+    final actions = ref.read(standaloneActionsProvider);
+    await withConnectionNotice(
+      messenger,
+      () => actions.attach(document.id, transaction.id),
+    );
     messenger.showSnackBar(const SnackBar(content: Text('Document attached')));
   } catch (error) {
     messenger.showSnackBar(

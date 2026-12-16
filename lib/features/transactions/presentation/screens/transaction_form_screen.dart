@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/connection_notice.dart';
 import '../../domain/received_date.dart';
 import '../../domain/transaction.dart';
 import '../../domain/transaction_draft.dart';
@@ -81,12 +82,18 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     try {
       final initial = widget.initial;
       if (initial != null) {
-        await notifier.updateDetails(initial.id, draft);
+        await withConnectionNotice(
+          messenger,
+          () => notifier.updateDetails(initial.id, draft),
+        );
         if (!mounted) return;
         messenger.showSnackBar(const SnackBar(content: Text('Changes saved')));
         context.pop();
       } else {
-        final id = await notifier.addTransaction(draft);
+        final id = await withConnectionNotice(
+          messenger,
+          () => notifier.addTransaction(draft),
+        );
         if (!mounted) return;
         context.pushReplacement(AppRoutes.transaction(id));
       }

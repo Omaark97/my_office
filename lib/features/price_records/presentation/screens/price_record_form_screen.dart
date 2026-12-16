@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/widgets/connection_notice.dart';
 import '../../../../app/widgets/option_sheet.dart';
 import '../../../transactions/domain/received_date.dart';
 import '../../../transactions/presentation/formatters.dart';
@@ -142,11 +143,13 @@ class _PriceRecordFormScreenState extends ConsumerState<PriceRecordFormScreen> {
     setState(() => _saving = true);
     try {
       final initial = widget.initial;
-      if (initial != null) {
-        await notifier.updateRecord(initial.id, draft);
-      } else {
-        await notifier.addRecord(draft, transactionId: widget.transactionId);
-      }
+      await withConnectionNotice(messenger, () async {
+        if (initial != null) {
+          await notifier.updateRecord(initial.id, draft);
+        } else {
+          await notifier.addRecord(draft, transactionId: widget.transactionId);
+        }
+      });
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(content: Text('Price record saved')),
@@ -182,7 +185,11 @@ class _PriceRecordFormScreenState extends ConsumerState<PriceRecordFormScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
-      await ref.read(priceRecordListProvider.notifier).deleteRecord(initial.id);
+      final notifier = ref.read(priceRecordListProvider.notifier);
+      await withConnectionNotice(
+        messenger,
+        () => notifier.deleteRecord(initial.id),
+      );
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(content: Text('Price record deleted')),

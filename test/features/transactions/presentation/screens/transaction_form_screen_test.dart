@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_office/features/documents/presentation/category_providers.dart';
 import 'package:my_office/features/documents/data/in_memory_standalone_document_repository.dart';
 import 'package:my_office/app/app.dart';
+import 'package:my_office/app/widgets/connection_notice.dart';
 import 'package:my_office/app/router.dart';
 import 'package:my_office/app/routes.dart';
 import 'package:my_office/features/auth/presentation/auth_providers.dart';
@@ -29,6 +32,26 @@ class _RefusingRepository extends InMemoryTransactionRepository {
     required String createdBy,
   }) async {
     throw const ArchiveAccessDeniedException();
+  }
+}
+
+class _HeldRepository extends InMemoryTransactionRepository {
+  final createRelease = Completer<void>();
+  final statusRelease = Completer<void>();
+
+  @override
+  Future<String> createTransaction(
+    TransactionDraft draft, {
+    required String createdBy,
+  }) async {
+    await createRelease.future;
+    return super.createTransaction(draft, createdBy: createdBy);
+  }
+
+  @override
+  Future<void> updateStatus(String id, TransactionStatus status) async {
+    await statusRelease.future;
+    return super.updateStatus(id, status);
   }
 }
 
@@ -243,5 +266,54 @@ void main() {
     expect(find.text(archiveAccessDeniedMessage), findsOneWidget);
     expect(find.text('New Transaction'), findsOneWidget);
     expect(_saveButton, findsOneWidget);
+  });
+
+  group('saving without a connection', () {
+    testWidgets('a slow new transaction shows the waiting message', (
+      tester,
+    ) async {
+      final repository = _HeldRepository();
+      await _openNewForm(tester, repository);
+      await tester.enterText(_nameField, 'Test User 9');
+      await _chooseType(tester, TransactionType.other);
+
+      await tester.tap(_saveButton);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(waitingToSaveMessage), findsNothing);
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text(waitingToSaveMessage), findsOneWidget);
+
+      repository.createRelease.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(waitingToSaveMessage), findsNothing);
+      expect(find.text('Transaction Details'), findsOneWidget);
+    });
+
+    testWidgets('a slow Complete shows the waiting message until it is done', (
+      tester,
+    ) async {
+      final repository = _HeldRepository();
+      final container = await _pumpApp(tester, repository);
+      container.read(routerProvider).push(AppRoutes.transaction('test-2'));
+      await tester.pumpAndSettle();
+
+      final completeButton = find.widgetWithText(
+        ElevatedButton,
+        'Complete Transaction',
+      );
+      await tester.ensureVisible(completeButton);
+      await tester.pumpAndSettle();
+      await tester.tap(completeButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Complete'));
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text(waitingToSaveMessage), findsOneWidget);
+
+      repository.statusRelease.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(waitingToSaveMessage), findsNothing);
+      expect(find.text('Transaction completed'), findsOneWidget);
+    });
   });
 }
