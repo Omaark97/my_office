@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../../app/widgets/connection_notice.dart';
 import '../document_providers.dart';
 
 class UploadZone extends StatelessWidget {
@@ -49,13 +52,56 @@ class UploadZone extends StatelessWidget {
   }
 }
 
-class UploadProgressBox extends StatelessWidget {
+const waitingToUploadMessage =
+    'Waiting for connection… Keep the app open until the upload finishes.';
+
+class UploadProgressBox extends StatefulWidget {
   const UploadProgressBox({super.key, required this.progress});
 
   final UploadProgress progress;
 
   @override
+  State<UploadProgressBox> createState() => _UploadProgressBoxState();
+}
+
+class _UploadProgressBoxState extends State<UploadProgressBox> {
+  Timer? _stalled;
+  bool _waiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restartStallTimer();
+  }
+
+  @override
+  void didUpdateWidget(UploadProgressBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final moved =
+        oldWidget.progress.fraction != widget.progress.fraction ||
+        oldWidget.progress.current != widget.progress.current;
+    if (moved) {
+      _waiting = false;
+      _restartStallTimer();
+    }
+  }
+
+  void _restartStallTimer() {
+    _stalled?.cancel();
+    _stalled = Timer(connectionNoticeDelay, () {
+      if (mounted) setState(() => _waiting = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _stalled?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final progress = widget.progress;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
@@ -83,6 +129,14 @@ class UploadProgressBox extends StatelessWidget {
               backgroundColor: Colors.teal.shade50,
             ),
           ),
+          if (_waiting) ...[
+            const SizedBox(height: 12),
+            Text(
+              waitingToUploadMessage,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ],
         ],
       ),
     );

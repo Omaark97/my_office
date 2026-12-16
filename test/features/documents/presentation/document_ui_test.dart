@@ -16,6 +16,7 @@ import 'package:my_office/features/documents/data/temporary_document_files.dart'
 import 'package:my_office/features/documents/domain/document_files.dart';
 import 'package:my_office/features/documents/domain/document_storage.dart';
 import 'package:my_office/features/documents/presentation/document_providers.dart';
+import 'package:my_office/features/documents/presentation/widgets/upload_widgets.dart';
 import 'package:my_office/features/transactions/data/in_memory_transaction_repository.dart';
 import 'package:my_office/features/transactions/domain/document_category.dart';
 import 'package:my_office/features/transactions/domain/new_document.dart';
@@ -264,6 +265,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Uploading 1 of 1…'), findsNothing);
     expect(_uploadZone, findsOneWidget);
+  });
+
+  testWidgets('a stalled upload says it is waiting for a connection', (
+    tester,
+  ) async {
+    final storage = _HeldStorage();
+    final harness = _Harness(storage: storage);
+    harness.picker.camera = [_photo('camera.jpg')];
+    await harness.openTransaction(tester, 'test-5');
+
+    await _tapUploadZone(tester);
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other').last);
+    await tester.pump();
+    await tester.pump();
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(waitingToUploadMessage), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(waitingToUploadMessage), findsOneWidget);
+
+    storage.release.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(waitingToUploadMessage), findsNothing);
+    expect(find.text('Document added'), findsOneWidget);
   });
 
   testWidgets('an unsupported file shows a clear message', (tester) async {
